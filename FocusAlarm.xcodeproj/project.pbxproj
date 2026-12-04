@@ -1,0 +1,332 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		A10000000000000000000001 /* FocusAlarmApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000001 /* FocusAlarmApp.swift */; };
+		A10000000000000000000002 /* AlarmStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000002 /* AlarmStore.swift */; };
+		A10000000000000000000003 /* OpenPhotoMissionIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000003 /* OpenPhotoMissionIntent.swift */; };
+		A10000000000000000000004 /* PhotoMissionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000004 /* PhotoMissionView.swift */; };
+		A10000000000000000000005 /* AlarmModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000007; };
+		A10000000000000000000006 /* AlarmEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000008; };
+		A10000000000000000000007 /* PremiumStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000009; };
+		A10000000000000000000008 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000000A; };
+		A10000000000000000000009 /* Ads.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000000B; };
+		A10000000000000000000014 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000014; };
+		A10000000000000000000015 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000015; };
+		A10000000000000000000016 /* alarm-0-0.wav in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000016; };
+		A10000000000000000000017 /* alarm-0-1.wav in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000017; };
+		A10000000000000000000018 /* alarm-0-2.wav in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000018; };
+		A10000000000000000000019 /* alarm-1-0.wav in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000019; };
+		A1000000000000000000001A /* alarm-1-1.wav in Resources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000001A; };
+		A1000000000000000000001B /* alarm-1-2.wav in Resources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000001B; };
+		A1000000000000000000001C /* alarm-2-0.wav in Resources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000001C; };
+		A1000000000000000000001D /* alarm-2-1.wav in Resources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000001D; };
+		A1000000000000000000001E /* alarm-2-2.wav in Resources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000001E; };
+		A1000000000000000000001F /* alarm-3-0.wav in Resources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000001F; };
+		A10000000000000000000020 /* alarm-3-1.wav in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000020; };
+		A10000000000000000000021 /* alarm-3-2.wav in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000021; };
+		A10000000000000000000022 /* alarm-4-0.wav in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000022; };
+		A10000000000000000000023 /* alarm-4-1.wav in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000023; };
+		A10000000000000000000024 /* alarm-4-2.wav in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000024; };
+		A1000000000000000000003C /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = A9000000000000000000003C; };
+		A1000000000000000000003D /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = A9000000000000000000003D; };
+		B30000000000000000000001 /* GoogleMobileAds in Frameworks */ = {isa = PBXBuildFile; productRef = B20000000000000000000001; };
+		B30000000000000000000002 /* GoogleUserMessagingPlatform in Frameworks */ = {isa = PBXBuildFile; productRef = B20000000000000000000002; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		A20000000000000000000001 /* FocusAlarmApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusAlarmApp.swift; sourceTree = "<group>"; };
+		A20000000000000000000002 /* AlarmStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlarmStore.swift; sourceTree = "<group>"; };
+		A20000000000000000000003 /* OpenPhotoMissionIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenPhotoMissionIntent.swift; sourceTree = "<group>"; };
+		A20000000000000000000004 /* PhotoMissionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoMissionView.swift; sourceTree = "<group>"; };
+		A20000000000000000000005 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A20000000000000000000006 /* FocusAlarm.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = FocusAlarm.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A20000000000000000000007 /* AlarmModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlarmModel.swift; sourceTree = "<group>"; };
+		A20000000000000000000008 /* AlarmEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlarmEditor.swift; sourceTree = "<group>"; };
+		A20000000000000000000009 /* PremiumStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PremiumStore.swift; sourceTree = "<group>"; };
+		A2000000000000000000000A /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		A2000000000000000000000B /* Ads.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Ads.swift; sourceTree = "<group>"; };
+		A20000000000000000000014 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Assets.xcassets"; sourceTree = "<group>"; };
+		A20000000000000000000015 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = "PrivacyInfo.xcprivacy"; sourceTree = "<group>"; };
+		A20000000000000000000016 /* alarm-0-0.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "Sounds/alarm-0-0.wav"; sourceTree = "<group>"; };
+		A20000000000000000000017 /* alarm-0-1.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "Sounds/alarm-0-1.wav"; sourceTree = "<group>"; };
+		A20000000000000000000018 /* alarm-0-2.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "Sounds/alarm-0-2.wav"; sourceTree = "<group>"; };
+		A20000000000000000000019 /* alarm-1-0.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "Sounds/alarm-1-0.wav"; sourceTree = "<group>"; };
+		A2000000000000000000001A /* alarm-1-1.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "Sounds/alarm-1-1.wav"; sourceTree = "<group>"; };
+		A2000000000000000000001B /* alarm-1-2.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "Sounds/alarm-1-2.wav"; sourceTree = "<group>"; };
+		A2000000000000000000001C /* alarm-2-0.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "Sounds/alarm-2-0.wav"; sourceTree = "<group>"; };
+		A2000000000000000000001D /* alarm-2-1.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "Sounds/alarm-2-1.wav"; sourceTree = "<group>"; };
+		A2000000000000000000001E /* alarm-2-2.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "Sounds/alarm-2-2.wav"; sourceTree = "<group>"; };
+		A2000000000000000000001F /* alarm-3-0.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "Sounds/alarm-3-0.wav"; sourceTree = "<group>"; };
+		A20000000000000000000020 /* alarm-3-1.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "Sounds/alarm-3-1.wav"; sourceTree = "<group>"; };
+		A20000000000000000000021 /* alarm-3-2.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "Sounds/alarm-3-2.wav"; sourceTree = "<group>"; };
+		A20000000000000000000022 /* alarm-4-0.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "Sounds/alarm-4-0.wav"; sourceTree = "<group>"; };
+		A20000000000000000000023 /* alarm-4-1.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "Sounds/alarm-4-1.wav"; sourceTree = "<group>"; };
+		A20000000000000000000024 /* alarm-4-2.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "Sounds/alarm-4-2.wav"; sourceTree = "<group>"; };
+		A20000000000000000000037 /* FocusAlarm.storekit */ = {isa = PBXFileReference; lastKnownFileType = text; path = FocusAlarm.storekit; sourceTree = "<group>"; };
+		A200000000000000000000B4 /* ko */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ko; path = ko.lproj/Localizable.strings; sourceTree = "<group>"; };
+		A200000000000000000000B5 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
+		A200000000000000000000B6 /* ja */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ja; path = ja.lproj/Localizable.strings; sourceTree = "<group>"; };
+		A200000000000000000000B7 /* ko */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ko; path = ko.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		A200000000000000000000B8 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		A200000000000000000000B9 /* ja */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ja; path = ja.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		A30000000000000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B30000000000000000000001 /* GoogleMobileAds in Frameworks */,
+				B30000000000000000000002 /* GoogleUserMessagingPlatform in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		A40000000000000000000001 = {
+			isa = PBXGroup;
+			children = (A40000000000000000000002 /* FocusAlarm */, A40000000000000000000003 /* Products */);
+			sourceTree = "<group>";
+		};
+		A40000000000000000000002 /* FocusAlarm */ = {
+			isa = PBXGroup;
+			children = (
+				A20000000000000000000001 /* FocusAlarmApp.swift */,
+				A20000000000000000000002 /* AlarmStore.swift */,
+				A20000000000000000000003 /* OpenPhotoMissionIntent.swift */,
+				A20000000000000000000004 /* PhotoMissionView.swift */,
+				A20000000000000000000005 /* Info.plist */,
+				A20000000000000000000007 /* AlarmModel.swift */,
+				A20000000000000000000008 /* AlarmEditor.swift */,
+				A20000000000000000000009 /* PremiumStore.swift */,
+				A2000000000000000000000A /* SettingsView.swift */,
+				A2000000000000000000000B /* Ads.swift */,
+				A20000000000000000000014 /* Assets.xcassets */,
+				A20000000000000000000015 /* PrivacyInfo.xcprivacy */,
+				A20000000000000000000016 /* alarm-0-0.wav */,
+				A20000000000000000000017 /* alarm-0-1.wav */,
+				A20000000000000000000018 /* alarm-0-2.wav */,
+				A20000000000000000000019 /* alarm-1-0.wav */,
+				A2000000000000000000001A /* alarm-1-1.wav */,
+				A2000000000000000000001B /* alarm-1-2.wav */,
+				A2000000000000000000001C /* alarm-2-0.wav */,
+				A2000000000000000000001D /* alarm-2-1.wav */,
+				A2000000000000000000001E /* alarm-2-2.wav */,
+				A2000000000000000000001F /* alarm-3-0.wav */,
+				A20000000000000000000020 /* alarm-3-1.wav */,
+				A20000000000000000000021 /* alarm-3-2.wav */,
+				A20000000000000000000022 /* alarm-4-0.wav */,
+				A20000000000000000000023 /* alarm-4-1.wav */,
+				A20000000000000000000024 /* alarm-4-2.wav */,
+				A20000000000000000000037 /* FocusAlarm.storekit */,
+				A9000000000000000000003C /* Localizable.strings */,
+				A9000000000000000000003D /* InfoPlist.strings */,
+			);
+			path = FocusAlarm;
+			sourceTree = "<group>";
+		};
+		A40000000000000000000003 /* Products */ = {
+			isa = PBXGroup;
+			children = (A20000000000000000000006 /* FocusAlarm.app */);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		A50000000000000000000001 /* FocusAlarm */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A80000000000000000000002 /* Target configurations */;
+			buildPhases = (
+				A30000000000000000000002 /* Sources */,
+				A30000000000000000000001 /* Frameworks */,
+				A30000000000000000000003 /* Resources */,
+			);
+			buildRules = ();
+			dependencies = ();
+			name = FocusAlarm;
+			packageProductDependencies = (B20000000000000000000001, B20000000000000000000002);
+			productName = FocusAlarm;
+			productReference = A20000000000000000000006 /* FocusAlarm.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		A60000000000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				LastSwiftUpdateCheck = 2650;
+				LastUpgradeCheck = 2650;
+				TargetAttributes = { A50000000000000000000001 = { CreatedOnToolsVersion = 26.5; }; };
+			};
+			buildConfigurationList = A80000000000000000000001 /* Project configurations */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = ko;
+			hasScannedForEncodings = 0;
+			knownRegions = (ko, en, ja, Base);
+			packageReferences = (B10000000000000000000001, B10000000000000000000002);
+			mainGroup = A40000000000000000000001;
+			productRefGroup = A40000000000000000000003 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (A50000000000000000000001 /* FocusAlarm */);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		A30000000000000000000003 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A10000000000000000000014 /* Assets.xcassets in Resources */,
+				A10000000000000000000015 /* PrivacyInfo.xcprivacy in Resources */,
+				A10000000000000000000016 /* alarm-0-0.wav in Resources */,
+				A10000000000000000000017 /* alarm-0-1.wav in Resources */,
+				A10000000000000000000018 /* alarm-0-2.wav in Resources */,
+				A10000000000000000000019 /* alarm-1-0.wav in Resources */,
+				A1000000000000000000001A /* alarm-1-1.wav in Resources */,
+				A1000000000000000000001B /* alarm-1-2.wav in Resources */,
+				A1000000000000000000001C /* alarm-2-0.wav in Resources */,
+				A1000000000000000000001D /* alarm-2-1.wav in Resources */,
+				A1000000000000000000001E /* alarm-2-2.wav in Resources */,
+				A1000000000000000000001F /* alarm-3-0.wav in Resources */,
+				A10000000000000000000020 /* alarm-3-1.wav in Resources */,
+				A10000000000000000000021 /* alarm-3-2.wav in Resources */,
+				A10000000000000000000022 /* alarm-4-0.wav in Resources */,
+				A10000000000000000000023 /* alarm-4-1.wav in Resources */,
+				A10000000000000000000024 /* alarm-4-2.wav in Resources */,
+				A1000000000000000000003C /* Localizable.strings in Resources */,
+				A1000000000000000000003D /* InfoPlist.strings in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		A30000000000000000000002 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A10000000000000000000001 /* FocusAlarmApp.swift in Sources */,
+				A10000000000000000000002 /* AlarmStore.swift in Sources */,
+				A10000000000000000000003 /* OpenPhotoMissionIntent.swift in Sources */,
+				A10000000000000000000004 /* PhotoMissionView.swift in Sources */,
+				A10000000000000000000005 /* AlarmModel.swift in Sources */,
+				A10000000000000000000006 /* AlarmEditor.swift in Sources */,
+				A10000000000000000000007 /* PremiumStore.swift in Sources */,
+				A10000000000000000000008 /* SettingsView.swift in Sources */,
+				A10000000000000000000009 /* Ads.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXVariantGroup section */
+		A9000000000000000000003C /* Localizable.strings */ = {isa = PBXVariantGroup; children = (A200000000000000000000B4 /* ko */, A200000000000000000000B5 /* en */, A200000000000000000000B6 /* ja */); name = Localizable.strings; sourceTree = "<group>"; };
+		A9000000000000000000003D /* InfoPlist.strings */ = {isa = PBXVariantGroup; children = (A200000000000000000000B7 /* ko */, A200000000000000000000B8 /* en */, A200000000000000000000B9 /* ja */); name = InfoPlist.strings; sourceTree = "<group>"; };
+/* End PBXVariantGroup section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		B10000000000000000000001 /* GoogleMobileAds */ = {isa = XCRemoteSwiftPackageReference; repositoryURL = "https://github.com/googleads/swift-package-manager-google-mobile-ads.git"; requirement = {kind = exactVersion; version = 13.11.0; }; };
+		B10000000000000000000002 /* GoogleUserMessagingPlatform */ = {isa = XCRemoteSwiftPackageReference; repositoryURL = "https://github.com/googleads/swift-package-manager-google-user-messaging-platform.git"; requirement = {kind = exactVersion; version = 3.1.0; }; };
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		B20000000000000000000001 /* GoogleMobileAds */ = {isa = XCSwiftPackageProductDependency; package = B10000000000000000000001; productName = GoogleMobileAds; };
+		B20000000000000000000002 /* GoogleUserMessagingPlatform */ = {isa = XCSwiftPackageProductDependency; package = B10000000000000000000002; productName = GoogleUserMessagingPlatform; };
+/* End XCSwiftPackageProductDependency section */
+
+/* Begin XCBuildConfiguration section */
+		A70000000000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		A70000000000000000000002 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+			};
+			name = Release;
+		};
+		A70000000000000000000003 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ADMOB_APP_ID = "ca-app-pub-3940256099942544~1458002511";
+			ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+			OTHER_LDFLAGS = ("$(inherited)", "-ObjC");
+			ADMOB_INTERSTITIAL_ID = "ca-app-pub-3940256099942544/4411468910";
+			CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = FocusAlarm/Info.plist;
+			INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.focusalarm.ios;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		A70000000000000000000004 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ADMOB_APP_ID = "ca-app-pub-3940256099942544~1458002511";
+			ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+			OTHER_LDFLAGS = ("$(inherited)", "-ObjC");
+			ADMOB_INTERSTITIAL_ID = "";
+			CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = FocusAlarm/Info.plist;
+			INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.focusalarm.ios;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		A80000000000000000000001 /* Project configurations */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (A70000000000000000000001 /* Debug */, A70000000000000000000002 /* Release */);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A80000000000000000000002 /* Target configurations */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (A70000000000000000000003 /* Debug */, A70000000000000000000004 /* Release */);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = A60000000000000000000001 /* Project object */;
+}

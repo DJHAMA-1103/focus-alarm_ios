@@ -1,0 +1,2 @@
+"NSAlarmKitUsageDescription" = "指定した時刻にロック画面で Focus Alarm のアラームを鳴らすために使用します。";
+"NSCameraUsageDescription" = "場所の写真を撮影し、写真ミッションで同じ場所かどうかを端末上で比較するためにカメラを使用します。";

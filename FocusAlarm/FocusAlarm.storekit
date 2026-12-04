@@ -1,0 +1,27 @@
+{
+  "identifier" : "50321681",
+  "nonRenewingSubscriptions" : [],
+  "products" : [
+    {
+      "displayPrice" : "4.99",
+      "familyShareable" : false,
+      "internalID" : "62514283",
+      "localizations" : [
+        { "description" : "Unlimited alarms, weekday photos, and no ads.", "displayName" : "Focus Alarm Premium", "locale" : "en_US" },
+        { "description" : "무제한 알람, 요일별 장소 사진, 광고 제거", "displayName" : "Focus Alarm 프리미엄", "locale" : "ko" },
+        { "description" : "アラーム無制限、曜日別の場所写真、広告なし", "displayName" : "Focus Alarm プレミアム", "locale" : "ja" }
+      ],
+      "productID" : "focus_alarm_premium",
+      "referenceName" : "Focus Alarm Premium",
+      "type" : "NonConsumable"
+    }
+  ],
+  "settings" : {
+    "_failTransactionsEnabled" : false,
+    "_locale" : "en_US",
+    "_storefront" : "USA",
+    "_storeKitErrors" : []
+  },
+  "subscriptionGroups" : [],
+  "version" : { "major" : 3, "minor" : 0 }
+}

@@ -1,0 +1,97 @@
+workflows:
+  ios-simulator:
+    name: Focus Alarm – iPhone simulator
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    environment:
+      xcode: '26.5'
+    scripts:
+      - name: Verify alarm and photo mission rules
+        script: |
+          set -euo pipefail
+          mkdir -p build
+          swiftc -parse-as-library -swift-version 6 FocusAlarm/AlarmModel.swift scripts/VerifyAlarmRules.swift -o build/verify-alarm-rules
+          ./build/verify-alarm-rules
+      - name: Build iPhone simulator app
+        script: |
+          set -euo pipefail
+          mkdir -p artifacts
+          xcodebuild build \
+            -project FocusAlarm.xcodeproj -scheme FocusAlarm \
+            -configuration Debug -sdk iphonesimulator \
+            -destination 'platform=iOS Simulator,name=iPhone 17,OS=26.5' \
+            -derivedDataPath build/simulator \
+            CODE_SIGN_IDENTITY='' CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO \
+            2>&1 | tee artifacts/simulator-build.log
+          app='build/simulator/Build/Products/Debug-iphonesimulator/FocusAlarm.app'
+          test -f "$app/alarm-0-2.wav"
+          test -f "$app/PrivacyInfo.xcprivacy"
+          ditto -c -k --keepParent "$app" artifacts/FocusAlarm-simulator.app.zip
+      - name: Install and launch on iPhone 17
+        script: |
+          set -euo pipefail
+          app='build/simulator/Build/Products/Debug-iphonesimulator/FocusAlarm.app'
+          bundle_id=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")
+          simulator_id=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          devices = json.load(sys.stdin)["devices"]["com.apple.CoreSimulator.SimRuntime.iOS-26-5"]
+          print(next(device["udid"] for device in devices if device["name"] == "iPhone 17"))
+          ')
+          xcrun simctl bootstatus "$simulator_id" -b
+          xcrun simctl status_bar "$simulator_id" override --time '9:41'
+          xcrun simctl install "$simulator_id" "$app"
+          xcrun simctl launch "$simulator_id" "$bundle_id"
+          sleep 2
+          xcrun simctl io "$simulator_id" screenshot artifacts/simulator-home.png
+          xcrun simctl terminate "$simulator_id" "$bundle_id"
+          xcrun simctl launch "$simulator_id" "$bundle_id" -photo-mission-preview
+          sleep 2
+          xcrun simctl io "$simulator_id" screenshot artifacts/simulator-photo-mission.png
+          xcrun simctl terminate "$simulator_id" "$bundle_id"
+    artifacts:
+      - artifacts/*.app.zip
+      - artifacts/*.png
+      - artifacts/*.log
+
+  ios-device-build:
+    name: Focus Alarm – iPhone compile check
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    environment:
+      xcode: '26.5'
+    scripts:
+      - name: Build unsigned iPhone app
+        script: |
+          set -euo pipefail
+          mkdir -p artifacts
+          xcodebuild build \
+            -project FocusAlarm.xcodeproj -scheme FocusAlarm \
+            -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath build/device \
+            CODE_SIGN_IDENTITY='' CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO \
+            2>&1 | tee artifacts/device-build.log
+          app='build/device/Build/Products/Release-iphoneos/FocusAlarm.app'
+          ditto -c -k --keepParent "$app" artifacts/FocusAlarm-iphone-unsigned.app.zip
+    artifacts:
+      - artifacts/*.app.zip
+      - artifacts/*.log
+
+  ios-device-ad-hoc:
+    name: Focus Alarm – signed iPhone IPA
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    environment:
+      xcode: '26.5'
+      ios_signing:
+        distribution_type: ad_hoc
+        bundle_identifier: com.focusalarm.ios
+    scripts:
+      - name: Apply Ad Hoc provisioning profile
+        script: xcode-project use-profiles
+      - name: Archive and export signed IPA
+        script: |
+          set -euo pipefail
+          xcode-project build-ipa --project FocusAlarm.xcodeproj --scheme FocusAlarm
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log

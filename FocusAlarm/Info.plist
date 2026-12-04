@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDisplayName</key>
+	<string>Focus Alarm</string>
+	<key>NSAlarmKitUsageDescription</key>
+	<string>선택한 시간에 잠금 화면에서 Focus Alarm 알람을 울리기 위해 필요합니다.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>장소 사진을 촬영하고 사진 미션에서 같은 장소인지 기기에서 비교하기 위해 카메라를 사용합니다.</string>
+	<key>GADApplicationIdentifier</key>
+	<string>$(ADMOB_APP_ID)</string>
+	<key>FocusAlarmInterstitialID</key>
+	<string>$(ADMOB_INTERSTITIAL_ID)</string>
+	<key>SKAdNetworkItems</key>
+	<array>
+		<dict>
+			<key>SKAdNetworkIdentifier</key>
+			<string>cstr6suwn9.skadnetwork</string>
+		</dict>
+	</array>
+	<key>UILaunchScreen</key>
+	<dict/>
+	<key>UISupportedInterfaceOrientations</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+	</array>
+</dict>
+</plist>

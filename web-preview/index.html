@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f5f2">
+  <title>Focus Alarm · 웹 미리보기</title>
+  <link rel="icon" href="focus-alarm.png">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="preview.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand"><img src="focus-alarm.png" width="40" height="40" alt=""><strong>Focus Alarm</strong></div>
+      <span class="preview-label"><span></span> 웹 미리보기</span>
+    </div>
+  </header>
+  <main class="workbench">
+    <aside class="intro">
+      <div class="eyebrow">FOCUS ALARM</div>
+      <h1>알람과<br> 사진 미션</h1>
+      <p>Android 앱의 화면과 동작을 브라우저에서 확인해 보세요.</p>
+      <nav class="steps" aria-label="미리보기 화면">
+        <button type="button" data-go="home" aria-current="page"><span class="step-icon" aria-hidden="true">◷</span><span>알람 목록</span></button>
+        <button type="button" data-go="edit"><span class="step-icon" aria-hidden="true">＋</span><span>알람 설정</span></button>
+        <button type="button" data-go="capture"><span class="step-icon camera-icon" aria-hidden="true"></span><span>장소 사진 등록</span></button>
+        <button type="button" data-go="mission"><span class="step-icon" aria-hidden="true">⌗</span><span>사진 미션</span></button>
+        <button type="button" data-go="premium"><span class="step-icon" aria-hidden="true">★</span><span>프리미엄</span></button>
+      </nav>
+    </aside>
+    <div class="device-area">
+      <div class="device" id="device" data-screen="home">
+        <div class="device-status" aria-hidden="true"><time id="status-time">9:41</time><span class="device-lens"></span><span class="device-icons"><i class="signal"></i><i class="battery"></i></span></div>
+        <div id="screen" class="screen"></div>
+        <div class="device-gesture" aria-hidden="true"></div>
+      </div>
+    </div>
+    <aside class="controls">
+      <div class="test-card">
+        <div class="test-icon" aria-hidden="true">▷</div>
+        <h2>동작 확인</h2>
+        <p>잠금 화면에서 알람을 울리고 예시 사진으로 미션을 확인할 수 있습니다.</p>
+        <button id="run-demo" class="primary-action" type="button">예시로 체험하기</button>
+        <button id="ring-now" class="secondary-action" type="button">지금 알람 울리기</button>
+      </div>
+      <div class="limit-note"><span aria-hidden="true">ⓘ</span><p>잠금 화면은 웹에서 재현합니다. 실제 iPhone의 알람과 카메라 동작은 실기기 검증이 필요합니다.</p></div>
+    </aside>
+  </main>
+  <div id="announcement" class="sr-only" aria-live="polite"></div>
+</body>
+</html>

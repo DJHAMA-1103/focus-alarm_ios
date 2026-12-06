@@ -74,7 +74,7 @@ final class Ads {
         }
         guard !Task.isCancelled else { return }
         MobileAds.shared.requestConfiguration.setPublisherFirstPartyIDEnabled(false)
-        MobileAds.shared.start()
+        _ = await MobileAds.shared.start()
         started = true
         updateConsent()
     }

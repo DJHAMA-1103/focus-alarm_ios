@@ -4,6 +4,8 @@ import SwiftUI
 import UIKit
 import Vision
 
+enum MissionMatchResult: Equatable { case complete, retry, expired, referenceChanged }
+
 struct PhotoMissionView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
@@ -13,11 +15,15 @@ struct PhotoMissionView: View {
     @State private var score = 0
     @State private var holding = false
     @State private var completed = false
+    @State private var stopFailed = false
+    @State private var expired = false
+    @State private var referenceStale = false
     @State private var captureError = false
+    @State private var saveFailed = false
 
     let reference: Data?
-    let onSave: ((Data) -> Void)?
-    var onMatch: (() -> Void)? = nil
+    let onSave: ((Data) -> Bool)?
+    var onMatch: (() -> MissionMatchResult)? = nil
 
     private var isCapture: Bool { onSave != nil }
 
@@ -32,6 +38,17 @@ struct PhotoMissionView: View {
                     } actions: {
                         Button("확인") { dismiss() }
                             .buttonStyle(.borderedProminent)
+                    }
+                } else if expired || referenceStale {
+                    ContentUnavailableView("사진 미션이 만료되었습니다", systemImage: "alarm",
+                                           description: Text("현재 울리는 알람에서 사진 미션을 다시 열어 주세요."))
+                } else if stopFailed {
+                    ContentUnavailableView {
+                        Label("알람을 중지하지 못했습니다", systemImage: "alarm")
+                    } description: {
+                        Text("다시 시도하거나 잠금 화면의 시스템 중지 버튼을 사용해 주세요.")
+                    } actions: {
+                        Button("알람 중지 다시 시도") { finishMatch() }.buttonStyle(.borderedProminent)
                     }
                 } else if !isCapture && reference == nil {
                     ContentUnavailableView("등록된 사진이 없습니다", systemImage: "photo",
@@ -48,29 +65,48 @@ struct PhotoMissionView: View {
                 ToolbarItem(placement: .cancellationAction) { Button("닫기") { dismiss() } }
             }
         }
-        .task(id: CameraRunCondition(active: scenePhase == .active, reviewing: candidate != nil, completed: completed)) {
-            guard scenePhase == .active, candidate == nil, !completed, isCapture || reference != nil else {
-                camera.stop()
-                return
-            }
-            await startCamera()
+        .onChange(of: reference) {
+            score = 0
+            holding = false
+            stopFailed = false
+            referenceStale = false
         }
-        .task {
-            for await event in camera.events {
-                guard scenePhase == .active, candidate == nil, !completed else { continue }
+        .task(id: CameraRunCondition(active: scenePhase == .active, reviewing: candidate != nil,
+                                     completed: completed || stopFailed || expired || referenceStale, reference: reference)) {
+            guard scenePhase == .active, candidate == nil, !completed, !stopFailed, !expired, !referenceStale,
+                  isCapture || reference != nil else { return }
+            let runID = UUID()
+            let stream = AsyncStream<MissionCamera.Event>.makeStream(bufferingPolicy: .bufferingNewest(1))
+            defer {
+                camera.stop(runID: runID)
+                stream.continuation.finish()
+            }
+            await startCamera(runID: runID, events: stream.continuation)
+            guard !Task.isCancelled, status == .ready else { return }
+            for await event in stream.stream {
+                guard !Task.isCancelled else { break }
                 switch event {
                 case let .match(value, isHolding, isComplete):
                     score = value
                     holding = isHolding
-                    completed = isComplete
-                    if isComplete { onMatch?() }
+                    if isComplete { finishMatch(); return }
                 case let .capture(data):
                     candidate = data
                     captureError = data == nil
+                    if data != nil { return }
                 }
             }
         }
-        .onDisappear { camera.stop() }
+    }
+
+    private func finishMatch() {
+        let result = onMatch?() ?? .complete
+        completed = result == .complete
+        stopFailed = result == .retry
+        expired = result == .expired
+        // A changed reference without a re-render cannot restart matching here: ask to reopen the mission.
+        // Cleared when a new reference arrives; an expired occurrence stays expired.
+        referenceStale = result == .referenceChanged
     }
 
     private func candidateView(_ image: UIImage, data: Data) -> some View {
@@ -78,9 +114,13 @@ struct PhotoMissionView: View {
             Image(uiImage: image).resizable().scaledToFit().frame(maxHeight: 540)
                 .accessibilityLabel("촬영한 장소 사진")
             HStack {
-                Button("다시 촬영") { candidate = nil }.buttonStyle(.bordered)
-                Button("사진 저장") { onSave?(data); dismiss() }.buttonStyle(.borderedProminent)
+                Button("다시 촬영") { saveFailed = false; candidate = nil }.buttonStyle(.bordered)
+                Button("사진 저장") {
+                    if onSave?(data) == true { dismiss() }
+                    else { saveFailed = true }
+                }.buttonStyle(.borderedProminent)
             }
+            if saveFailed { Text("사진을 저장할 수 없습니다.").foregroundStyle(.secondary) }
         }
         .padding()
     }
@@ -155,7 +195,7 @@ struct PhotoMissionView: View {
         .background(.black.opacity(0.75), in: UnevenRoundedRectangle(topLeadingRadius: 24, topTrailingRadius: 24))
     }
 
-    private func startCamera() async {
+    private func startCamera(runID: UUID, events: AsyncStream<MissionCamera.Event>.Continuation) async {
         status = .loading
         score = 0
         holding = false
@@ -171,7 +211,7 @@ struct PhotoMissionView: View {
         }
         guard !Task.isCancelled else { return }
         guard authorized else { status = .denied; return }
-        let result = await camera.start(reference: reference)
+        let result = await camera.start(reference: reference, runID: runID, events: events)
         guard !Task.isCancelled else { return }
         status = result
     }
@@ -181,6 +221,7 @@ private struct CameraRunCondition: Equatable {
     let active: Bool
     let reviewing: Bool
     let completed: Bool
+    let reference: Data?
 }
 
 private final class MissionCamera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, @unchecked Sendable {
@@ -195,31 +236,30 @@ private final class MissionCamera: NSObject, AVCaptureVideoDataOutputSampleBuffe
     private let queue = DispatchQueue(label: "com.focusalarm.ios.camera", qos: .userInitiated)
     private let output = AVCaptureVideoDataOutput()
     private let imageContext = CIContext()
-    let events: AsyncStream<Event>
-    private let continuation: AsyncStream<Event>.Continuation
+    private var continuation: AsyncStream<Event>.Continuation?
+    private var runID: UUID?
     private var reference: VNFeaturePrintObservation?
     private var captureNextFrame = false
     private var tracking = PhotoMatchTracker()
 
-    override init() {
-        let stream = AsyncStream<Event>.makeStream(bufferingPolicy: .bufferingNewest(1))
-        events = stream.stream
-        continuation = stream.continuation
-        super.init()
-    }
-
-    deinit { continuation.finish() }
-
-    func start(reference: Data?) async -> Status {
+    func start(reference: Data?, runID: UUID, events: AsyncStream<Event>.Continuation) async -> Status {
         await withCheckedContinuation { result in
-            queue.async { result.resume(returning: self.startSession(reference: reference)) }
+            queue.async {
+                self.runID = runID
+                self.continuation = events
+                self.captureNextFrame = false
+                result.resume(returning: self.startSession(reference: reference))
+            }
         }
     }
 
     func takePhoto() { queue.async { self.captureNextFrame = true } }
 
-    func stop() {
+    func stop(runID: UUID) {
         queue.async {
+            guard self.runID == runID else { return }
+            self.runID = nil
+            self.continuation = nil
             self.captureNextFrame = false
             self.reference = nil
             self.tracking = PhotoMatchTracker()
@@ -267,7 +307,7 @@ private final class MissionCamera: NSObject, AVCaptureVideoDataOutputSampleBuffe
             let resized = image.transformed(by: CGAffineTransform(scaleX: scale, y: scale))
             let data = imageContext.jpegRepresentation(of: resized, colorSpace: CGColorSpaceCreateDeviceRGB(),
                                                        options: [.lossyCompressionQuality: 0.82])
-            continuation.yield(.capture(data))
+            continuation?.yield(.capture(data))
         }
         guard let reference else { return }
         let now = ProcessInfo.processInfo.systemUptime
@@ -277,7 +317,7 @@ private final class MissionCamera: NSObject, AVCaptureVideoDataOutputSampleBuffe
             try? reference.computeDistance(&distance, to: live)
         }
         let result = tracking.update(distance: distance, at: now)
-        continuation.yield(.match(result.score, result.holding, result.complete))
+        continuation?.yield(.match(result.score, result.holding, result.complete))
         if result.complete { self.reference = nil }
     }
 

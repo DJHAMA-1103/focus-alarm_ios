@@ -25,6 +25,8 @@ private struct AlarmHomeView: View {
     @State private var deferredMission: MissionRequest?
     @State private var mission: MissionRequest?
     @State private var editorWasPresented = false
+    @State private var resumeAddAfterUpgrade = false
+    @State private var bannerWidth: CGFloat = 0
 
     private let router = PhotoMissionRouter.shared
 
@@ -56,25 +58,50 @@ private struct AlarmHomeView: View {
                 }
             }
             .safeAreaInset(edge: .bottom) {
-                Button("추가") { addAlarm() }
-                    .fontWeight(.semibold)
-                    .frame(maxWidth: .infinity, minHeight: 56)
-                    .foregroundStyle(Color(uiColor: .systemBackground))
-                    .background(.primary, in: Capsule())
-                    .padding(.horizontal, 24).padding(.vertical, 8)
-                    .background(.background)
-                    .disabled(store.isBusy || store.storageUnavailable)
+                VStack(spacing: 0) {
+                    Button("추가") { addAlarm() }
+                        .fontWeight(.semibold)
+                        .frame(maxWidth: .infinity, minHeight: 56)
+                        .foregroundStyle(Color(uiColor: .systemBackground))
+                        .background(.primary, in: Capsule())
+                        .padding(.horizontal, 24)
+                        .disabled(!store.hasResolvedAccess || store.isBusy || store.storageUnavailable)
+                    if canLoadAds && ads.canDisplayBanner && bannerWidth >= 320 {
+                        AlarmBanner(ads: ads, width: bannerWidth) {
+                            scenePhase == .active && UIApplication.shared.applicationState == .active
+                                && presented == nil && mission == nil && deferredMission == nil
+                                && router.pending == nil && premium.hasCheckedEntitlement && !premium.isPremium
+                                && !store.hasLiveAlertingAlarm()
+                        }
+                    }
+                }
+                .padding(.vertical, 8)
+                .frame(maxWidth: .infinity)
+                .background(.background)
+                .onGeometryChange(for: CGFloat.self) { floor($0.size.width) } action: { bannerWidth = $0 }
             }
         }
         .task { await store.observeAlarms() }
         .task { await premium.observeTransactions() }
         .task(id: scenePhase) {
-            if scenePhase == .active { await premium.refreshEntitlement() }
+            if scenePhase == .active {
+                await premium.refreshEntitlement()
+                await store.refresh()
+            }
         }
-        .task(id: canLoadAds) { if canLoadAds { await ads.prepare(premium: premium) } }
+        .task(id: accessState) {
+            store.accessSource = { [premium] in premium.hasCheckedEntitlement ? premium.isPremium : nil }
+            await store.setAccess(language: accessState.language)
+        }
+        .onChange(of: premium.isPremium) { _, isPremium in
+            // A purchase from the free-limit sheet continues into adding the alarm.
+            guard isPremium, case .upgrade? = presented else { return }
+            resumeAddAfterUpgrade = true
+            presented = nil
+        }
+        .onChange(of: canLoadAds, initial: true) { _, eligible in ads.updateEligibility(eligible) }
         .onChange(of: scenePhase, initial: true) {
             guard scenePhase == .active else { return }
-            store.refresh()
             receiveMission()
         }
         .onChange(of: router.pending) { receiveMission() }
@@ -99,8 +126,11 @@ private struct AlarmHomeView: View {
         }
         .fullScreenCover(item: $mission) { request in
             if premium.hasCheckedEntitlement || ProcessInfo.processInfo.arguments.contains("-photo-mission-preview") {
-                PhotoMissionView(reference: store.reference(for: request, premium: premium.isPremium), onSave: nil,
-                                 onMatch: { store.stopAfterMatch(id: request.id) })
+                let reference = store.reference(for: request, premium: premium.isPremium)
+                PhotoMissionView(reference: reference, onSave: nil, onMatch: {
+                    guard store.reference(for: request, premium: premium.isPremium) == reference else { return .referenceChanged }
+                    return store.stopAfterMatch(request)
+                })
             } else {
                 ProgressView().task { await premium.refreshEntitlement() }
             }
@@ -117,6 +147,10 @@ private struct AlarmHomeView: View {
     private var canLoadAds: Bool {
         scenePhase == .active && presented == nil && mission == nil && deferredMission == nil
             && router.pending == nil && store.alerting.isEmpty && premium.hasCheckedEntitlement && !premium.isPremium
+    }
+
+    private var accessState: AlarmAccess {
+        AlarmAccess(premium: premium.hasCheckedEntitlement ? premium.isPremium : nil, language: language)
     }
 
     private func addAlarm() {
@@ -136,7 +170,8 @@ private struct AlarmHomeView: View {
     }
 
     private func receiveMission() {
-        guard scenePhase == .active, let request = router.takePending() else { return }
+        guard scenePhase == .active, let pending = router.takePending() else { return }
+        let request = store.pinOccurrence(for: pending)
         if presented != nil {
             deferredMission = request
             presented = nil
@@ -146,19 +181,23 @@ private struct AlarmHomeView: View {
     }
 
     private func onHomeSheetDismissed() {
-        let canShowAd = editorWasPresented
+        let shouldDiscardDrafts = editorWasPresented
         editorWasPresented = false
-        if canShowAd && !store.storageUnavailable { AlarmFiles.removeUnreferencedPhotos(in: store.library) }
+        if shouldDiscardDrafts { store.discardEditorDrafts() }
+        let shouldResumeAdd = resumeAddAfterUpgrade
+        resumeAddAfterUpgrade = false
         if let request = deferredMission {
             deferredMission = nil
             mission = request
-        } else if canShowAd && canLoadAds {
-            ads.presentAfterEditing(premium: premium)
+        } else if shouldResumeAdd, mission == nil, router.pending == nil, !store.hasLiveAlertingAlarm() {
+            addAlarm()
         }
     }
 
     private func alarmCard(_ alarm: FocusAlarmRecord) -> some View {
-        HStack(spacing: 16) {
+        let isOverFreeLimit = premium.hasCheckedEntitlement && !premium.isPremium
+            && store.library.requiresPremium(for: alarm.id, freeLimit: AlarmStore.freeLimit)
+        return HStack(spacing: 16) {
             Button { edit(alarm) } label: {
                 VStack(alignment: .leading, spacing: 4) {
                     if alarm.label.isEmpty { Text("알람").font(.caption).foregroundStyle(.secondary) }
@@ -172,6 +211,8 @@ private struct AlarmHomeView: View {
                     }
                     if store.alerting.contains(alarm.id) {
                         Text("알람이 울리는 중입니다.").font(.caption).foregroundStyle(.secondary)
+                    } else if isOverFreeLimit {
+                        Text("프리미엄에서 다시 켤 수 있습니다.").font(.caption).foregroundStyle(.secondary)
                     } else if premium.isPremium ? (alarm.photo == nil && alarm.dayPhotos.isEmpty && store.sharedPhoto == nil) : store.sharedPhoto == nil {
                         Label("사진 미등록", systemImage: "exclamationmark.triangle").font(.caption).foregroundStyle(.orange)
                     }
@@ -180,17 +221,24 @@ private struct AlarmHomeView: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .disabled(!store.hasResolvedAccess || store.isBusy)
             Toggle("알람 활성화", isOn: Binding(get: { alarm.enabled }, set: { _ in
-                Task { await store.toggle(alarm, premium: premium.isPremium, language: language) }
+                Task { await store.toggle(alarm, language: language) }
             }))
             .labelsHidden()
             .fixedSize()
-            .disabled(store.isBusy || store.alerting.contains(alarm.id))
+            .disabled(!store.hasResolvedAccess || store.isBusy || store.alerting.contains(alarm.id)
+                      || (isOverFreeLimit && !alarm.enabled))
         }
         .padding(20)
         .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16))
         .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(.quaternary))
     }
+}
+
+private struct AlarmAccess: Equatable {
+    let premium: Bool?
+    let language: AppLanguage
 }
 
 private enum HomeSheet: Identifiable {

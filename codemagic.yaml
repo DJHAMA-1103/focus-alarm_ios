@@ -95,3 +95,120 @@ workflows:
     artifacts:
       - build/ios/ipa/*.ipa
       - /tmp/xcodebuild_logs/*.log
+
+  ios-app-store-archive:
+    name: Focus Alarm – App Store signed archive
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    environment:
+      xcode: '26.5'
+      groups:
+        - focus_alarm_release
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.focusalarm.ios
+    scripts:
+      - name: Apply App Store provisioning profile
+        script: xcode-project use-profiles
+      - name: Build and verify submission IPA
+        script: |
+          set -euo pipefail
+          release_config="$(mktemp)"
+          mv "$release_config" "$release_config.xcconfig"
+          export XCODE_XCCONFIG_FILE="$release_config.xcconfig"
+          python3 - <<'PY'
+          import os
+          import re
+          from pathlib import Path
+          from urllib.parse import urlsplit
+
+          app_id = os.environ["ADMOB_APP_ID"]
+          banner_id = os.environ["ADMOB_BANNER_ID"]
+          policy = os.environ["FOCUS_ALARM_PRIVACY_POLICY_URL"]
+          tracking = os.environ.get("FOCUS_ALARM_AD_TRACKING", "NO")
+          if not re.fullmatch(r"ca-app-pub-[0-9]{16}~[0-9]{10}", app_id):
+              raise SystemExit("Provide the iOS AdMob app ID.")
+          publisher = app_id.split("~")[0]
+          if publisher.endswith("-3940256099942544") or not re.fullmatch(re.escape(publisher) + r"/[0-9]{10}", banner_id):
+              raise SystemExit("Provide a production iOS banner ID from the same AdMob account.")
+          if urlsplit(policy).scheme != "https" or not urlsplit(policy).hostname or re.search(r"[\s$]", policy):
+              raise SystemExit("Provide the public HTTPS privacy policy URL.")
+          if tracking not in ("YES", "NO"):
+              raise SystemExit("FOCUS_ALARM_AD_TRACKING must be YES or NO.")
+          Path(os.environ["XCODE_XCCONFIG_FILE"]).write_text(
+              f"ADMOB_APP_ID = {app_id}\n"
+              f"ADMOB_BANNER_ID = {banner_id}\n"
+              f"FOCUS_ALARM_PRIVACY_POLICY_URL = {policy.replace('//', '/$()/')}\n"
+              f"FOCUS_ALARM_AD_TRACKING = {tracking}\n"
+          )
+          PY
+          policy_body="$(mktemp)"
+          policy_status="$(curl --silent --show-error --location --proto '=https' --proto-redir '=https' --max-time 30 --output "$policy_body" --write-out '%{http_code}' "$FOCUS_ALARM_PRIVACY_POLICY_URL")"
+          if [ "$policy_status" != "200" ] || [ ! -s "$policy_body" ]; then
+            echo "The privacy policy URL must return HTTP 200 with a page." >&2
+            exit 1
+          fi
+          xcode-project build-ipa --project FocusAlarm.xcodeproj --scheme FocusAlarm
+          python3 - <<'PY'
+          import os
+          import plistlib
+          from pathlib import Path, PurePosixPath
+          from zipfile import ZipFile
+
+          ipa, = Path("build/ios/ipa").glob("*.ipa")
+          with ZipFile(ipa) as archive:
+              app_info, = [name for name in archive.namelist()
+                           if name.startswith("Payload/") and name.count("/") == 2 and name.endswith(".app/Info.plist")]
+              info = plistlib.loads(archive.read(app_info))
+              app_bundle = app_info.removesuffix("Info.plist")
+              app_manifest = app_bundle + "PrivacyInfo.xcprivacy"
+              # Only manifests shipped inside the app bundle count (not SwiftSupport or other folders).
+              manifests = {name: archive.read(name) for name in archive.namelist()
+                           if name.startswith(app_bundle) and name.endswith("/PrivacyInfo.xcprivacy")}
+          if app_manifest not in manifests:
+              raise SystemExit("The app privacy manifest is missing.")
+          list_keys = ("NSPrivacyTrackingDomains", "NSPrivacyCollectedDataTypes", "NSPrivacyAccessedAPITypes")
+          for name, data in sorted(manifests.items()):
+              print(name)
+              try:
+                  manifest = plistlib.loads(data)
+              except Exception:
+                  raise SystemExit(f"Unreadable privacy manifest: {name}")
+              if not isinstance(manifest, dict):
+                  raise SystemExit(f"Privacy manifest is not a dictionary: {name}")
+              if "NSPrivacyTracking" in manifest and not isinstance(manifest["NSPrivacyTracking"], bool):
+                  raise SystemExit(f"NSPrivacyTracking must be a Boolean: {name}")
+              for key in list_keys:
+                  if key in manifest and not isinstance(manifest[key], list):
+                      raise SystemExit(f"{key} must be an array: {name}")
+          sdk_bundles = {
+              "GoogleMobileAds": {"GoogleMobileAds.framework", "GoogleMobileAds_GoogleMobileAdsTarget.bundle"},
+              "UserMessagingPlatform": {
+                  "UserMessagingPlatform.framework",
+                  "GoogleUserMessagingPlatform_UserMessagingPlatformTarget.bundle",
+                  "UserMessagingPlatform_UMPTarget.bundle",
+              },
+          }
+          manifest_bundles = {PurePosixPath(name.removeprefix(app_bundle)).parent.name for name in manifests}
+          for sdk, bundle_names in sdk_bundles.items():
+              if not (bundle_names & manifest_bundles):
+                  raise SystemExit(f"Missing {sdk} privacy manifest. Found: {sorted(manifests)}")
+          for field, variable in [
+              ("GADApplicationIdentifier", "ADMOB_APP_ID"),
+              ("FocusAlarmBannerID", "ADMOB_BANNER_ID"),
+              ("FocusAlarmPrivacyPolicyURL", "FOCUS_ALARM_PRIVACY_POLICY_URL"),
+          ]:
+              if info[field] != os.environ[variable]:
+                  raise SystemExit(f"Unexpected release setting: {field}")
+          if info["ITSAppUsesNonExemptEncryption"] is not False:
+              raise SystemExit("Check the export compliance declaration.")
+          tracking = os.environ.get("FOCUS_ALARM_AD_TRACKING", "NO")
+          if info.get("FocusAlarmAdTrackingEnabled") != tracking:
+              raise SystemExit("Unexpected release setting: FocusAlarmAdTrackingEnabled")
+          usage = info.get("NSUserTrackingUsageDescription")
+          if tracking == "YES" and not (isinstance(usage, str) and usage.strip()):
+              raise SystemExit("Tracking is enabled without NSUserTrackingUsageDescription.")
+          PY
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log

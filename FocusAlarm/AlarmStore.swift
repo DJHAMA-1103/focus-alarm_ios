@@ -1,6 +1,7 @@
 import AlarmKit
 import AppIntents
 import SwiftUI
+import UIKit
 
 @MainActor
 @Observable
@@ -14,12 +15,26 @@ final class AlarmStore {
     private(set) var storageUnavailable = false
     var message: String?
 
+    /// Live entitlement source. `nil` result means the purchase state has not been checked yet.
+    /// Read at every decision point so a purchase or refund that lands during an `await` is seen at once.
+    var accessSource: (@MainActor () -> Bool?)?
+
     private let manager = AlarmManager.shared
+    private var premium: Bool? { accessSource?() }
+    private var drafts: Set<UUID> = []
+    private var discardDraftsWhenIdle = false
+    private var refreshPending = false
+    private var didCleanPhotos = false
+    private var language = AppLanguage.system
+
+    func setAccess(language: AppLanguage) async {
+        self.language = language
+        await refresh()
+    }
 
     init() {
         do {
             library = try AlarmFiles.load()
-            AlarmFiles.removeUnreferencedPhotos(in: library)
         } catch {
             storageUnavailable = true
             message = "저장한 알람을 읽을 수 없습니다."
@@ -28,41 +43,109 @@ final class AlarmStore {
 
     var alarms: [FocusAlarmRecord] { library.alarms }
     var sharedPhoto: UUID? { library.sharedPhoto }
+    var hasResolvedAccess: Bool { premium != nil }
 
     func observeAlarms() async {
-        for await _ in manager.alarmUpdates { refresh() }
+        if !didCleanPhotos && !storageUnavailable {
+            didCleanPhotos = true
+            applyPendingSharedPhoto()
+            AlarmFiles.removeUnreferencedPhotos(in: library, keeping: drafts)
+        }
+        for await _ in manager.alarmUpdates { await refresh() }
     }
 
-    func refresh() {
+    func refresh() async {
         needsSettings = manager.authorizationState == .denied
-        guard !isBusy, !storageUnavailable, manager.authorizationState == .authorized,
+        if isBusy { refreshPending = true; return }
+        guard !storageUnavailable, manager.authorizationState == .authorized,
               let scheduled = try? manager.alarms else { return }
         alerting = Set(scheduled.filter { $0.state == .alerting }.map(\.id))
-        let registered = Set(scheduled.map(\.id))
+        guard let access = premium else { return }
+        isBusy = true
+        defer { finishChange() }
+        var registered = Set(scheduled.map(\.id))
         var updated = library
-        // Recover alarms created by the initial prototype or registered immediately before a restart.
-        let stored = Set(library.alarms.map(\.id))
-        let disabled = Set(library.alarms.filter { !$0.enabled }.map(\.id))
-        for alarm in scheduled where disabled.contains(alarm.id) && alarm.state != .alerting {
-            do { try manager.cancel(id: alarm.id) }
-            catch { message = "알람을 변경할 수 없습니다. 다시 시도해 주세요." }
+        var changed = false
+        for interrupted in updated.pendingAlarmChanges {
+            guard premium == access else { refreshPending = true; return }
+            // After the marker is written the system reservation may hold either the original or the
+            // replacement configuration. Rebuild it from the saved (pre-edit) record.
+            let index = updated.alarms.firstIndex { $0.id == interrupted }
+            let record = index.map { updated.alarms[$0] }
+            let allowed = index.map { updated.alarms[$0].enabled && (access || $0 < Self.freeLimit) } ?? false
+            do {
+                guard try cancelUnlessAlerting(interrupted) else { continue }
+                registered.remove(interrupted)
+            } catch {
+                message = "알람을 변경할 수 없습니다. 다시 시도해 주세요."
+                continue
+            }
+            if allowed, let record, record.canRecoverReservation(after: Date()) {
+                do {
+                    _ = try await Self.install(record, languageCode: language.rawValue, fixedDate: record.scheduledDate)
+                    registered.insert(interrupted)
+                } catch {
+                    message = "예약된 알람을 복구할 수 없습니다. 다시 시도해 주세요."
+                    continue
+                }
+            } else if let index {
+                updated.alarms[index].enabled = false
+            }
+            guard premium == access else { refreshPending = true; return }
+            updated.pendingAlarmChanges.remove(interrupted)
+            guard persistReconciliation(updated) else { return }
         }
-        for alarm in scheduled where !stored.contains(alarm.id) {
+        let stored = Set(library.alarms.map(\.id))
+        for alarm in scheduled where registered.contains(alarm.id) && !stored.contains(alarm.id)
+            && !updated.pendingAlarmChanges.contains(alarm.id) {
             guard let schedule = alarm.schedule, case let .fixed(date) = schedule else { continue }
             let parts = Calendar.autoupdatingCurrent.dateComponents([.hour, .minute], from: date)
-            updated.alarms.append(FocusAlarmRecord(id: alarm.id, hour: parts.hour ?? 7, minute: parts.minute ?? 0))
-        }
-        var changed = updated.alarms.count != library.alarms.count
-        for index in updated.alarms.indices where updated.alarms[index].enabled && !registered.contains(updated.alarms[index].id) {
-            updated.alarms[index].enabled = false
+            updated.alarms.append(FocusAlarmRecord(id: alarm.id, hour: parts.hour ?? 7, minute: parts.minute ?? 0,
+                                                   scheduledDate: date))
             changed = true
         }
-        if changed { persistReconciliation(updated) }
+        for index in updated.alarms.indices {
+            // A purchase or refund may have landed during the previous await: restart with live access.
+            guard premium == access else { refreshPending = true; return }
+            let alarm = updated.alarms[index]
+            guard !updated.pendingAlarmChanges.contains(alarm.id) else { continue }
+            let blocked = !access && index >= Self.freeLimit
+            if blocked || !alarm.enabled {
+                do {
+                    guard try cancelUnlessAlerting(alarm.id) else { continue }
+                    if alarm.enabled { updated.alarms[index].enabled = false; changed = true }
+                } catch { message = "알람을 변경할 수 없습니다. 다시 시도해 주세요." }
+            } else if !registered.contains(alarm.id) {
+                if alarm.canRecoverReservation(after: Date()) {
+                    do { _ = try await Self.install(alarm, languageCode: language.rawValue, fixedDate: alarm.scheduledDate) }
+                    catch { message = "예약된 알람을 복구할 수 없습니다. 다시 시도해 주세요." }
+                } else {
+                    updated.alarms[index].enabled = false
+                    changed = true
+                }
+            } else if alarm.days.isEmpty, alarm.scheduledDate == nil,
+                      let schedule = scheduled.first(where: { $0.id == alarm.id })?.schedule,
+                      case let .fixed(date) = schedule {
+                updated.alarms[index].scheduledDate = date
+                changed = true
+            }
+        }
+        guard premium == access else { refreshPending = true; return }
+        if changed { _ = persistReconciliation(updated) }
     }
 
-    func save(_ alarm: FocusAlarmRecord, sharedPhoto: UUID?, premium: Bool, language: AppLanguage) async -> Bool {
+    private func cancelUnlessAlerting(_ id: UUID) throws -> Bool {
+        guard let alarm = try manager.alarms.first(where: { $0.id == id }) else { return true }
+        guard alarm.state != .alerting else { return false }
+        try manager.cancel(id: id)
+        return true
+    }
+
+    func save(_ alarm: FocusAlarmRecord, sharedPhoto: UUID?, language: AppLanguage) async -> Bool {
+        guard let premium else { return false }
         let previous = library.alarms.first { $0.id == alarm.id }
-        guard previous != nil || premium || library.alarms.count < Self.freeLimit else {
+        guard premium || !library.requiresPremium(for: alarm.id, freeLimit: Self.freeLimit)
+                || (previous != nil && !alarm.enabled) else {
             message = "무료 버전은 알람을 3개까지 등록할 수 있습니다."
             return false
         }
@@ -73,10 +156,10 @@ final class AlarmStore {
         return await apply(updated, previous: previous, replacement: alarm, language: language)
     }
 
-    func toggle(_ alarm: FocusAlarmRecord, premium: Bool, language: AppLanguage) async {
+    func toggle(_ alarm: FocusAlarmRecord, language: AppLanguage) async {
         var updated = alarm
         updated.enabled.toggle()
-        _ = await save(updated, sharedPhoto: sharedPhoto, premium: premium, language: language)
+        _ = await save(updated, sharedPhoto: sharedPhoto, language: language)
     }
 
     func delete(_ alarm: FocusAlarmRecord, language: AppLanguage) async -> Bool {
@@ -85,48 +168,145 @@ final class AlarmStore {
         return await apply(updated, previous: alarm, replacement: nil, language: language)
     }
 
-    func reference(for request: MissionRequest, premium: Bool) -> Data? {
-        guard let alarm = alarms.first(where: { $0.id == request.id }) else { return nil }
-        return AlarmFiles.photo(alarm.photoID(premium: premium, sharedPhoto: sharedPhoto, at: request.date))
+    func pinOccurrence(for request: MissionRequest) -> MissionRequest {
+        var pinned = request
+        guard let record = alarms.first(where: { $0.id == request.id }) else { return pinned }
+        pinned.occurrence = record.latestOccurrence(at: request.date)
+        if pinned.occurrence == nil, record.days.isEmpty {
+            let live = try? manager.alarms.first { $0.id == request.id }
+            if case let .fixed(date)? = live?.schedule, date <= request.date {
+                pinned.occurrence = date
+            }
+        }
+        return pinned
     }
 
-    func updateSharedPhoto(_ data: Data?) {
-        guard !isBusy, !storageUnavailable else { return }
+    func reference(for request: MissionRequest, premium: Bool) -> Data? {
+        guard let alarm = alarms.first(where: { $0.id == request.id }) else { return nil }
+        return Self.firstUsablePhoto(alarm.photoIDs(premium: premium, sharedPhoto: sharedPhoto, occurrence: request.occurrence))
+    }
+
+    /// First photo in order that can be read and decoded; shared by the live mission and the editor preview.
+    static func firstUsablePhoto(_ ids: [UUID]) -> Data? {
+        for id in ids {
+            if let data = AlarmFiles.photo(id), let image = UIImage(data: data), image.cgImage != nil { return data }
+        }
+        return nil
+    }
+
+    /// Queries AlarmKit directly instead of the cached `alerting` set, which a busy refresh may not have updated.
+    func hasLiveAlertingAlarm() -> Bool {
+        guard manager.authorizationState == .authorized else { return !alerting.isEmpty }
+        guard let scheduled = try? manager.alarms else { return true }
+        return scheduled.contains { $0.state == .alerting }
+    }
+
+    func saveDraftPhoto(_ data: Data) throws -> UUID {
+        let id = try AlarmFiles.savePhoto(data)
+        drafts.insert(id)
+        return id
+    }
+
+    func discardEditorDrafts() {
+        if isBusy { discardDraftsWhenIdle = true; return }
+        drafts.removeAll()
+        if !storageUnavailable { AlarmFiles.removeUnreferencedPhotos(in: library) }
+    }
+
+    @discardableResult
+    func updateSharedPhoto(_ data: Data?) -> Bool {
+        guard !storageUnavailable else { return false }
+        guard isBusy || applyPendingSharedPhoto() else { return false }
+        defer { AlarmFiles.removeUnreferencedPhotos(in: library, keeping: drafts) }
         do {
-            var updated = library
-            updated.sharedPhoto = try data.map(AlarmFiles.savePhoto)
-            try AlarmFiles.save(updated)
-            library = updated
+            let id = try data.map(AlarmFiles.savePhoto)
+            if isBusy {
+                try AlarmFiles.saveSharedPhotoChange(.init(photoID: id))
+            } else {
+                try commitSharedPhoto(id)
+            }
+            message = nil
+            return true
+        } catch {
+            message = "사진을 저장할 수 없습니다."
+            return false
+        }
+    }
+
+    @discardableResult
+    private func applyPendingSharedPhoto() -> Bool {
+        do {
+            guard let change = try AlarmFiles.pendingSharedPhoto() else { return true }
+            if library.sharedPhoto != change.photoID { try commitSharedPhoto(change.photoID) }
+            // Retire the queued change before accepting an immediate write that could supersede it.
+            try AlarmFiles.clearSharedPhotoChange()
             message = nil
         } catch {
             message = "사진을 저장할 수 없습니다."
+            return false
         }
-        AlarmFiles.removeUnreferencedPhotos(in: library)
+        AlarmFiles.removeUnreferencedPhotos(in: library, keeping: drafts)
+        return true
     }
 
-    func stopAfterMatch(id: UUID) {
+    private func commitSharedPhoto(_ id: UUID?) throws {
+        var updated = library
+        updated.sharedPhoto = id
+        try AlarmFiles.save(updated)
+        library = updated
+    }
+
+    func stopAfterMatch(_ request: MissionRequest) -> MissionMatchResult {
         do {
-            guard try manager.alarms.contains(where: { $0.id == id && $0.state == .alerting }) else { return }
-            try manager.stop(id: id)
+            guard let live = try manager.alarms.first(where: { $0.id == request.id && $0.state == .alerting }) else {
+                return .complete
+            }
+            guard let record = alarms.first(where: { $0.id == request.id }),
+                  let expected = request.occurrence else { return .expired }
+            let actual: Date?
+            switch live.schedule {
+            case let .fixed(date)?: actual = date
+            case .relative?:
+                let now = Date()
+                guard Self.schedule(live.schedule, matches: record, after: now) else { return .expired }
+                actual = record.latestOccurrence(at: now)
+            default: actual = nil
+            }
+            guard actual == expected else { return .expired }
+            try manager.stop(id: request.id)
+            Task { await refresh() }
+            return .complete
         } catch {
-            message = "울리는 알람을 시스템 버튼으로 중지한 뒤 다시 시도해 주세요."
+            return .retry
         }
-        refresh()
     }
 
     private func apply(_ updated: AlarmLibrary, previous: FocusAlarmRecord?, replacement: FocusAlarmRecord?,
                        language: AppLanguage) async -> Bool {
         guard !isBusy, !storageUnavailable else { return false }
+        guard let id = previous?.id ?? replacement?.id else { return false }
+        if replacement?.enabled == true, library.pendingAlarmChanges.contains(id) {
+            if manager.authorizationState == .notDetermined { _ = try? await Self.requestPermission() }
+            await refresh()
+            if !library.pendingAlarmChanges.contains(id) {
+                message = "이전 알람 변경을 확인했습니다. 다시 시도해 주세요."
+            } else if manager.authorizationState != .authorized {
+                needsSettings = manager.authorizationState == .denied
+                message = "알람 권한을 허용해 주세요."
+            } else if message == nil {
+                message = "알람을 변경할 수 없습니다. 다시 시도해 주세요."
+            }
+            return false
+        }
         isBusy = true
         message = nil
-        defer {
-            isBusy = false
-            if !Task.isCancelled { refresh() }
-        }
+        defer { finishChange(refresh: true) }
 
+        var updated = updated
         var removed = false
         var installed = false
-        var previousFireDate: Date?
+        var marked = false
+        var previousFireDate = previous?.scheduledDate
         do {
             if replacement?.enabled == true {
                 let authorization = manager.authorizationState == .notDetermined
@@ -138,51 +318,138 @@ final class AlarmStore {
                 }
             }
 
-            if let previous, manager.authorizationState == .authorized,
-               let existing = try manager.alarms.first(where: { $0.id == previous.id }) {
+            var existing: Alarm?
+            if let previous, manager.authorizationState == .authorized {
+                existing = try manager.alarms.first { $0.id == previous.id }
+            }
+            if let existing {
                 guard existing.state != .alerting else {
                     message = "울리는 알람을 시스템 버튼으로 중지한 뒤 다시 시도해 주세요."
                     return false
                 }
                 if let schedule = existing.schedule, case let .fixed(date) = schedule { previousFireDate = date }
-                try manager.cancel(id: previous.id)
+            }
+            if premium == false, let replacement, replacement.enabled,
+               library.requiresPremium(for: replacement.id, freeLimit: Self.freeLimit) {
+                message = "무료 버전은 알람을 3개까지 등록할 수 있습니다."
+                return false
+            }
+            if manager.authorizationState == .authorized {
+                var interrupted = library
+                if let index = interrupted.alarms.firstIndex(where: { $0.id == id }) {
+                    interrupted.alarms[index].scheduledDate = previousFireDate
+                }
+                interrupted.pendingAlarmChanges.insert(id)
+                try AlarmFiles.save(interrupted)
+                library = interrupted
+                marked = true
+            }
+            if let existing {
+                guard try cancelUnlessAlerting(existing.id) else { throw AlarmScheduleError.alerting }
                 removed = true
             }
 
             if let replacement, replacement.enabled {
-                _ = try await Self.install(replacement, languageCode: language.rawValue)
+                let scheduled = try await Self.install(replacement, languageCode: language.rawValue)
                 installed = true
+                // Access may have been revoked while installing: never commit an alarm the free tier disallows.
+                if premium == false, library.requiresPremium(for: replacement.id, freeLimit: Self.freeLimit) {
+                    throw AlarmScheduleError.accessChanged
+                }
+                if let index = updated.alarms.firstIndex(where: { $0.id == replacement.id }) {
+                    if let schedule = scheduled.schedule, case let .fixed(date) = schedule {
+                        updated.alarms[index].scheduledDate = date
+                    } else { updated.alarms[index].scheduledDate = nil }
+                }
+            }
+            updated.pendingAlarmChanges = library.pendingAlarmChanges
+            if manager.authorizationState == .authorized {
+                updated.pendingAlarmChanges.remove(id)
+            } else if previous?.enabled == true {
+                updated.pendingAlarmChanges.insert(id)
             }
             try AlarmFiles.save(updated)
             library = updated
-            AlarmFiles.removeUnreferencedPhotos(in: updated)
+            AlarmFiles.removeUnreferencedPhotos(in: updated, keeping: drafts)
             return true
         } catch {
-            if installed, let replacement { try? manager.cancel(id: replacement.id) }
-            if removed, let previous {
-                do {
-                    _ = try await Self.install(previous, languageCode: language.rawValue, fixedDate: previousFireDate)
-                } catch {
+            let accessChanged = (error as? AlarmScheduleError) == .accessChanged
+            do {
+                if installed, let replacement {
+                    guard try cancelUnlessAlerting(replacement.id) else { throw AlarmScheduleError.alerting }
+                }
+                var disablePrevious = false
+                if removed, let previous, !previous.days.isEmpty || previousFireDate.map({ $0 > Date() }) == true {
+                    if isBlockedByFreeLimit(previous.id) {
+                        disablePrevious = true
+                    } else {
+                        _ = try await Self.install(previous, languageCode: language.rawValue, fixedDate: previousFireDate)
+                        // Re-check after the await: a downgrade may have landed while restoring.
+                        if isBlockedByFreeLimit(previous.id) {
+                            guard try cancelUnlessAlerting(previous.id) else { throw AlarmScheduleError.alerting }
+                            disablePrevious = true
+                        }
+                    }
+                }
+                if marked || disablePrevious {
                     var restored = library
-                    if let index = restored.alarms.firstIndex(where: { $0.id == previous.id }) {
+                    restored.pendingAlarmChanges.remove(id)
+                    if disablePrevious, let previous,
+                       let index = restored.alarms.firstIndex(where: { $0.id == previous.id }) {
                         restored.alarms[index].enabled = false
                     }
-                    persistReconciliation(restored)
-                    message = "변경에 실패해 이전 알람이 꺼졌습니다. 다시 켜 주세요."
-                    return false
+                    try AlarmFiles.save(restored)
+                    library = restored
                 }
+            } catch {
+                message = "예약된 알람을 복구할 수 없습니다. 다시 시도해 주세요."
+                return false
             }
-            message = "알람을 변경할 수 없습니다. 다시 시도해 주세요."
+            message = accessChanged ? "무료 버전은 알람을 3개까지 등록할 수 있습니다." : "알람을 변경할 수 없습니다. 다시 시도해 주세요."
             return false
         }
     }
 
-    private func persistReconciliation(_ updated: AlarmLibrary) {
+    private func isBlockedByFreeLimit(_ id: UUID) -> Bool {
+        premium == false && library.requiresPremium(for: id, freeLimit: Self.freeLimit)
+    }
+
+    private nonisolated static func schedule(_ schedule: Alarm.Schedule?, matches record: FocusAlarmRecord,
+                                             after now: Date) -> Bool {
+        switch schedule {
+        case let .fixed(date)?:
+            guard record.days.isEmpty, let saved = record.scheduledDate else { return false }
+            return abs(saved.timeIntervalSince(date)) < 1 && date > now
+        case let .relative(relative)?:
+            guard !record.days.isEmpty, relative.time.hour == record.hour, relative.time.minute == record.minute,
+                  case let .weekly(weekdays) = relative.repeats else { return false }
+            return Set(weekdays) == Set(AlarmDay.allCases.filter(record.days.contains).map(\.weekday))
+        default:
+            return false
+        }
+    }
+
+    private func finishChange(refresh: Bool = false) {
+        isBusy = false
+        _ = applyPendingSharedPhoto()
+        if discardDraftsWhenIdle {
+            discardDraftsWhenIdle = false
+            discardEditorDrafts()
+        }
+        if refresh || refreshPending {
+            refreshPending = false
+            Task { await self.refresh() }
+        }
+    }
+
+    private func persistReconciliation(_ updated: AlarmLibrary) -> Bool {
         do {
             try AlarmFiles.save(updated)
             library = updated
+            return true
         } catch {
             message = "알람 상태를 저장할 수 없습니다."
+            return false
         }
     }
 
@@ -227,4 +494,4 @@ final class AlarmStore {
 }
 
 private struct FocusAlarmMetadata: AlarmMetadata {}
-private enum AlarmScheduleError: Error { case noFutureDate }
+private enum AlarmScheduleError: Error, Equatable { case noFutureDate, accessChanged, alerting }

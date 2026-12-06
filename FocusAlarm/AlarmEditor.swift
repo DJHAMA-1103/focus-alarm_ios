@@ -79,8 +79,13 @@ struct AlarmEditor: View {
             }
             .fullScreenCover(item: $capture) { slot in
                 PhotoMissionView(reference: nil, onSave: { data in
-                    do { assign(try AlarmFiles.savePhoto(data), to: slot) }
-                    catch { store.message = "사진을 저장할 수 없습니다." }
+                    do {
+                        assign(try store.saveDraftPhoto(data), to: slot)
+                        return true
+                    } catch {
+                        store.message = "사진을 저장할 수 없습니다."
+                        return false
+                    }
                 })
             }
             .sheet(item: $review, onDismiss: {
@@ -189,10 +194,18 @@ struct AlarmEditor: View {
                     }
                 }
             }
-            if let data = AlarmFiles.photo(premium.isPremium ? alarm.photo ?? sharedPhoto : sharedPhoto) {
-                Button("사진 미션 시험하기") { demo = PhotoReview(slot: .base, data: data) }.buttonStyle(.bordered)
+            if testPhoto() != nil {
+                Button("사진 미션 시험하기") {
+                    // Resolved at tap time so the preview matches the draft's next ring.
+                    if let data = testPhoto() { demo = PhotoReview(slot: .base, data: data) }
+                }.buttonStyle(.bordered)
             }
         }
+    }
+
+    private func testPhoto() -> Data? {
+        AlarmStore.firstUsablePhoto(alarm.photoIDs(premium: premium.isPremium, sharedPhoto: sharedPhoto,
+                                                   occurrence: alarm.nextOccurrence(after: Date())))
     }
 
     private func photoTile(_ slot: PhotoSlot, height: CGFloat) -> some View {
@@ -243,7 +256,7 @@ struct AlarmEditor: View {
     private func save() async {
         soundPreview.stop()
         alarm.label = String(alarm.label.trimmingCharacters(in: .whitespacesAndNewlines).prefix(40))
-        if await store.save(alarm, sharedPhoto: sharedPhoto, premium: premium.isPremium, language: language) { dismiss() }
+        if await store.save(alarm, sharedPhoto: sharedPhoto, language: language) { dismiss() }
     }
 }
 

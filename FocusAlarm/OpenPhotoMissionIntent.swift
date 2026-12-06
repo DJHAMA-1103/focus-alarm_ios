@@ -43,4 +43,5 @@ final class PhotoMissionRouter {
 struct MissionRequest: Identifiable, Equatable {
     let id: UUID
     let date: Date
+    var occurrence: Date?
 }

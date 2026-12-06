@@ -7,10 +7,15 @@ final class PremiumStore {
     static let productID = "focus_alarm_premium"
 
     private(set) var product: Product?
+    private(set) var productStatus = ProductStatus.idle
     private(set) var isPremium = false
     private(set) var isBusy = false
     private(set) var hasCheckedEntitlement = false
     var message: String?
+    @ObservationIgnored private var entitlementTask: Task<Bool, Never>?
+    @ObservationIgnored private var productTask: Task<Void, Never>?
+
+    enum ProductStatus { case idle, loading, available, unavailable, failed }
 
     func observeTransactions() async {
         for await result in Transaction.updates {
@@ -20,24 +25,46 @@ final class PremiumStore {
         }
     }
 
-    func refreshEntitlement() async {
-        var current = false
-        for await result in Transaction.currentEntitlements {
-            if case let .verified(transaction) = result,
-               transaction.productID == Self.productID, transaction.revocationDate == nil, !transaction.isUpgraded {
-                current = true
+    /// Passes run one after another and publish in start order, so an older, slower pass can never
+    /// overwrite a newer result. Returns this pass's own result.
+    @discardableResult
+    func refreshEntitlement() async -> Bool {
+        let previous = entitlementTask
+        let task = Task { @MainActor [weak self] () -> Bool in
+            _ = await previous?.value
+            var current = false
+            for await result in Transaction.currentEntitlements {
+                if case let .verified(transaction) = result,
+                   transaction.productID == Self.productID, transaction.revocationDate == nil, !transaction.isUpgraded {
+                    current = true
+                }
             }
+            self?.isPremium = current
+            self?.hasCheckedEntitlement = true
+            return current
         }
-        isPremium = current
-        hasCheckedEntitlement = true
+        entitlementTask = task
+        return await task.value
     }
 
+    /// The store owns the request, so closing the sheet that started it does not cancel it, and a sheet
+    /// opened meanwhile waits for the same request instead of finding a stale "loading" state.
     func loadProduct() async {
-        do {
-            product = try await Product.products(for: [Self.productID]).first
-        } catch {
-            product = nil
+        guard product == nil else { return }
+        if let productTask { return await productTask.value }
+        productStatus = .loading
+        let task = Task { @MainActor [weak self] in
+            do {
+                let loaded = try await Product.products(for: [Self.productID]).first
+                self?.product = loaded
+                self?.productStatus = loaded == nil ? .unavailable : .available
+            } catch {
+                self?.productStatus = .failed
+            }
+            self?.productTask = nil
         }
+        productTask = task
+        await task.value
     }
 
     func purchase() async {
@@ -76,8 +103,8 @@ final class PremiumStore {
         defer { isBusy = false }
         do {
             try await AppStore.sync()
-            await refreshEntitlement()
-            message = isPremium ? "구매를 복원했습니다." : "복원할 구매 내역이 없습니다."
+            let restored = await refreshEntitlement()
+            message = restored ? "구매를 복원했습니다." : "복원할 구매 내역이 없습니다."
         } catch {
             message = "구매를 복원할 수 없습니다."
         }

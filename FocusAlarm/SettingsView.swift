@@ -28,6 +28,10 @@ struct SettingsView: View {
                 Section("정보") {
                     LabeledContent("버전", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")
                     NavigationLink("개인정보 처리 안내") { privacy }
+                    if let raw = Bundle.main.object(forInfoDictionaryKey: "FocusAlarmPrivacyPolicyURL") as? String,
+                       let url = URL(string: raw), url.scheme == "https", url.host != nil {
+                        Link("개인정보처리방침", destination: url)
+                    }
                     if ads.privacyOptionsRequired {
                         Button("광고 개인정보 옵션") { Task { await ads.presentPrivacyOptions() } }
                     }
@@ -42,7 +46,7 @@ struct SettingsView: View {
             PhotoMissionView(reference: nil, onSave: { store.updateSharedPhoto($0) })
         }
         .confirmationDialog("사진 삭제", isPresented: $isDeleting, titleVisibility: .visible) {
-            Button("삭제", role: .destructive) { store.updateSharedPhoto(nil) }
+            Button("삭제", role: .destructive) { _ = store.updateSharedPhoto(nil) }
         }
     }
 
@@ -68,7 +72,9 @@ struct PremiumSection: View {
             Label("무제한 알람 등록", systemImage: "alarm")
             Label("요일별 다른 장소 등록 가능", systemImage: "photo.on.rectangle")
             Label("광고 없음", systemImage: "sparkles")
-            if premium.isPremium {
+            if !premium.hasCheckedEntitlement {
+                ProgressView("구매 내역 확인 중")
+            } else if premium.isPremium {
                 Label("프리미엄 사용 중", systemImage: "checkmark.seal.fill").foregroundStyle(.green)
             } else {
                 Text("일회성 결제 (영구 사용)").font(.footnote).foregroundStyle(.secondary)
@@ -79,7 +85,13 @@ struct PremiumSection: View {
                         LabeledContent("구매하기", value: product.displayPrice)
                     }
                     .disabled(premium.isBusy)
+                } else if premium.productStatus == .loading || premium.productStatus == .idle {
+                    ProgressView("상품 불러오는 중")
                 } else {
+                    Text(LocalizedStringKey(premium.productStatus == .unavailable
+                                           ? "이 스토어에서 상품을 찾을 수 없습니다."
+                                           : "상품을 불러오지 못했습니다. 인터넷 연결을 확인해 주세요."))
+                        .font(.footnote).foregroundStyle(.secondary)
                     Button("상품 다시 불러오기") { Task { await premium.loadProduct() } }
                         .disabled(premium.isBusy)
                 }

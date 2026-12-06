@@ -136,6 +136,7 @@ function homeMarkup() {
     <div class="home-header"><span class="tab-pill">알람</span><button class="icon-button" data-action="settings" type="button" aria-label="설정">⚙</button></div>
     <div class="alarm-list">${card}</div>
     <button type="button" class="phone-primary home-add" data-action="edit" aria-label="알람 추가">추가</button>
+    ${premiumEnabled ? '' : '<aside class="preview-ad" aria-label="무료 버전 배너 광고 예시"><span>광고</span><p>테스트 배너</p></aside>'}
   </section>`;
 }
 

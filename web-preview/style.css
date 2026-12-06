@@ -60,6 +60,9 @@ h1, h2, p { margin: 0; }
 .icon-button { width: 41px; height: 41px; color: inherit; border: 0; background: transparent; border-radius: 50%; font-size: 1.55rem; line-height: 1; display: grid; place-items: center; }
 .icon-button:hover { background: #85858522; }
 .alarm-list { flex: 1; min-height: 145px; }
+.preview-ad { display: flex; align-items: center; gap: 10px; min-height: 54px; margin-top: 16px; padding: 8px 12px; border: 1px solid var(--line, #ddd); border-radius: 8px; background: var(--surface); }
+.preview-ad span { font-size: .72rem; padding: 2px 5px; border: 1px solid currentColor; border-radius: 4px; }
+.preview-ad p { margin: 0; font-size: .9rem; }
 .empty { min-height: 100%; display: grid; place-items: center; color: var(--muted); text-align: center; }
 .alarm-card { display: flex; align-items: center; gap: 8px; background: var(--surface); border-radius: 16px; padding: 20px; }
 .alarm-details { background: transparent; text-align: left; border: 0; padding: 0; flex: 1; min-width: 0; color: inherit; }

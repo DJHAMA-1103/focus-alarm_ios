@@ -1,0 +1,4 @@
+1. In the alarm list, tap Add, choose a time one or two minutes ahead, and save. Allow alarm access when prompted.
+2. In the alarm editor, register a photo of an object or spot in the room. Lock the iPhone and wait for the alarm. The system Stop button stops the alarm directly. To test the photo mission, tap Open Photo Mission, unlock if prompted, and point the live camera at the same spot. Camera access is required for this path.
+3. No account or login is needed.
+4. Premium (non-consumable, focus_alarm_premium) is in Settings, with Restore Purchase. The free version allows three alarms and one shared place photo and shows an AdMob banner at the bottom of the alarm list. Premium removes the limit and ads and enables per-alarm and weekday photos.

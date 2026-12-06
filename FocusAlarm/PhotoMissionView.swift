@@ -1,5 +1,6 @@
 import AVFoundation
 import CoreImage
+import ImageIO
 import SwiftUI
 import UIKit
 import Vision
@@ -306,7 +307,7 @@ private final class MissionCamera: NSObject, AVCaptureVideoDataOutputSampleBuffe
             let scale = min(1, 960 / max(1, side))
             let resized = image.transformed(by: CGAffineTransform(scaleX: scale, y: scale))
             let data = imageContext.jpegRepresentation(of: resized, colorSpace: CGColorSpaceCreateDeviceRGB(),
-                                                       options: [.lossyCompressionQuality: 0.82])
+                                                       options: [CIImageRepresentationOption(rawValue: kCGImageDestinationLossyCompressionQuality as String): 0.82])
             continuation?.yield(.capture(data))
         }
         guard let reference else { return }

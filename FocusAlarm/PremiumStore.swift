@@ -38,6 +38,12 @@ final class PremiumStore {
     @discardableResult
     func refreshEntitlement() async -> Bool {
         #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-FocusAlarmForcePremium") {
+            // Simulator check that a premium user sees no banner.
+            isPremium = true
+            hasCheckedEntitlement = true
+            return true
+        }
         if ScreenshotDemo.isActive {
             isPremium = ScreenshotDemo.scene == "dayPhotos"
             hasCheckedEntitlement = true

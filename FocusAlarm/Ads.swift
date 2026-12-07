@@ -34,8 +34,21 @@ final class Ads {
     /// Live check before any banner request: the home screen's gates (premium, foreground, no sheet or mission,
     /// nothing ringing) arrive through `updateEligibility`, plus the SDK start and current UMP consent.
     var canRequestBanner: Bool {
-        isEligible && canDisplayBanner && ConsentInformation.shared.canRequestAds
+        isEligible && canDisplayBanner && consentAllowsAds
     }
+
+    /// UMP's answer, except in Debug builds launched with -FocusAlarmSkipConsent, where the simulator
+    /// check skips Google's sample consent form to reach the test banner.
+    private var consentAllowsAds: Bool {
+        #if DEBUG
+        if Self.skipsConsent { return true }
+        #endif
+        return ConsentInformation.shared.canRequestAds
+    }
+
+    #if DEBUG
+    private static let skipsConsent = ProcessInfo.processInfo.arguments.contains("-FocusAlarmSkipConsent")
+    #endif
 
     private func schedulePreparation() {
         guard isEligible, !unitID.isEmpty, !isPrepared, preparation == nil else { return }
@@ -53,6 +66,9 @@ final class Ads {
 
     private func prepare() async {
         guard !unitID.isEmpty, !isPrepared else { return }
+        #if DEBUG
+        if Self.skipsConsent { consentRefreshed = true }
+        #endif
         if !consentRefreshed {
             do {
                 try await ConsentInformation.shared.requestConsentInfoUpdate(with: RequestParameters())
@@ -68,7 +84,7 @@ final class Ads {
         }
         guard !Task.isCancelled else { return }
         updateConsent()
-        guard !started, ConsentInformation.shared.canRequestAds else { return }
+        guard !started, consentAllowsAds else { return }
         if trackingEnabled && ATTrackingManager.trackingAuthorizationStatus == .notDetermined {
             _ = await ATTrackingManager.requestTrackingAuthorization()
         }
@@ -87,7 +103,7 @@ final class Ads {
     private func updateConsent() {
         allowsPersonalization = trackingEnabled && ATTrackingManager.trackingAuthorizationStatus == .authorized
         privacyOptionsRequired = ConsentInformation.shared.privacyOptionsRequirementStatus == .required
-        canDisplayBanner = started && ConsentInformation.shared.canRequestAds
+        canDisplayBanner = started && consentAllowsAds
     }
 }
 

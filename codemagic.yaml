@@ -41,10 +41,15 @@ workflows:
           xcrun simctl status_bar "$simulator_id" override --time '9:41' --batteryState charged --batteryLevel 100             --cellularMode active --cellularBars 4 --wifiBars 3
           xcrun simctl install "$simulator_id" "$app"
           locale_args=(-AppleLanguages '(ko)' -AppleLocale ko_KR)
-          # Free home screen with live test ads (no demo data): checks the banner path.
-          xcrun simctl launch "$simulator_id" "$bundle_id" "${locale_args[@]}"
-          sleep 12
+          # Free home screen with Google's test banner; the Debug-only flag skips the sample consent form.
+          xcrun simctl launch "$simulator_id" "$bundle_id" "${locale_args[@]}" -FocusAlarmSkipConsent
+          sleep 25
           xcrun simctl io "$simulator_id" screenshot artifacts/simulator-home-ads.png
+          xcrun simctl terminate "$simulator_id" "$bundle_id"
+          # Same launch as premium: the banner must not appear.
+          xcrun simctl launch "$simulator_id" "$bundle_id" "${locale_args[@]}" -FocusAlarmSkipConsent -FocusAlarmForcePremium
+          sleep 25
+          xcrun simctl io "$simulator_id" screenshot artifacts/simulator-home-premium.png
           xcrun simctl terminate "$simulator_id" "$bundle_id"
           for scene in home mission capture dayPhotos editor settings; do
             xcrun simctl launch "$simulator_id" "$bundle_id" "${locale_args[@]}" -FocusAlarmScreenshotScene "$scene"

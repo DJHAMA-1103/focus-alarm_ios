@@ -26,7 +26,7 @@ asc pricing availability create --app APP_ID --all-territories --available true 
 
 ## 2. 설명·키워드·URL (ko / en-US / ja)
 
-`site/`는 GitHub Pages(gh-pages 브랜치)로 게시됩니다: 개인정보처리방침 https://djhama-1103.github.io/focus-alarm_ios/privacy.html, 지원 https://djhama-1103.github.io/focus-alarm_ios/support.html, 마케팅 https://djhama-1103.github.io/focus-alarm_ios/. 다시 게시하려면 `git subtree split --prefix site -b gh-pages && git push origin gh-pages`. 마케팅 URL은 개발자 홈페이지 주소입니다. Google은 그 주소의 도메인 루트에서 `/app-ads.txt`를 찾습니다.
+`site/`는 GitHub Pages(gh-pages 브랜치)로 게시됩니다: 개인정보처리방침 https://djhama-1103.github.io/focus-alarm_ios/privacy.html, 지원 https://djhama-1103.github.io/focus-alarm_ios/support.html, 마케팅 https://djhama-1103.github.io/focus-alarm_ios/. 다시 게시하려면 `git subtree split --prefix site -b gh-pages && git push origin gh-pages`. AdMob용 `app-ads.txt`는 도메인 루트(https://djhama-1103.github.io/app-ads.txt, 저장소 DJHAMA-1103.github.io)에 따로 있습니다. `site/app-ads.txt`를 바꾸면 그쪽도 같이 바꿉니다. 마케팅 URL은 개발자 홈페이지 주소입니다. Google은 그 주소의 도메인 루트에서 `/app-ads.txt`를 찾습니다.
 
 ```bash
 asc metadata validate --dir appstore/metadata --check-urls

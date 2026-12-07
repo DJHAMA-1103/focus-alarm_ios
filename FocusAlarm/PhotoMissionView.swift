@@ -30,7 +30,7 @@ struct PhotoMissionView: View {
     private var isCapture: Bool { onSave != nil }
 
     var body: some View {
-        NavigationStack {
+        ZStack(alignment: .topLeading) {
             Group {
                 if completed {
                     FADarkState(systemImage: "checkmark.circle.fill", title: "사진 미션 완료",
@@ -55,16 +55,13 @@ struct PhotoMissionView: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(FA.cameraBackground.ignoresSafeArea())
-            .navigationTitle(LocalizedStringKey(isCapture ? "장소 사진 촬영" : "사진 미션"))
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbarBackground(FA.cameraBackground, for: .navigationBar)
-            .toolbarBackground(.visible, for: .navigationBar)
-            .toolbarColorScheme(.dark, for: .navigationBar)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("닫기") { dismiss() }.tint(.white) }
-            }
+            .background(LinearGradient(colors: [Color(white: 0.19), Color(white: 0.08)],
+                                       startPoint: .topLeading, endPoint: .bottomTrailing).ignoresSafeArea())
+            FACameraCloseButton { dismiss() }
+                .padding(.leading, 16)
+                .padding(.top, 8)
         }
+        .statusBarHidden(false)
         .onChange(of: reference) {
             score = 0
             holding = false
@@ -75,6 +72,15 @@ struct PhotoMissionView: View {
                                      completed: completed || stopFailed || expired || referenceStale, reference: reference)) {
             guard scenePhase == .active, candidate == nil, !completed, !stopFailed, !expired, !referenceStale,
                   isCapture || reference != nil else { return }
+            #if DEBUG
+            if ScreenshotDemo.isActive {
+                // Store screenshots: a steady near-match without a live camera.
+                status = .ready
+                score = 87
+                holding = true
+                return
+            }
+            #endif
             let runID = UUID()
             let stream = AsyncStream<MissionCamera.Event>.makeStream(bufferingPolicy: .bufferingNewest(1))
             defer {
@@ -132,11 +138,6 @@ struct PhotoMissionView: View {
         case .ready:
             ZStack {
                 CameraPreview(session: camera.session).accessibilityLabel("후면 카메라 미리보기")
-                if isCapture {
-                    CornerBrackets().stroke(.white, style: StrokeStyle(lineWidth: 3, lineCap: .round))
-                        .aspectRatio(1, contentMode: .fit).padding(36)
-                        .allowsHitTesting(false).accessibilityHidden(true)
-                }
                 if let reference, let image = UIImage(data: reference) {
                     GeometryReader { proxy in
                         Image(uiImage: image).resizable().scaledToFill()
@@ -145,29 +146,38 @@ struct PhotoMissionView: View {
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
                 }
-                VStack {
-                    Text(LocalizedStringKey(isCapture ? "등록할 장소를 촬영하세요" : "사진과 같은 위치에서 카메라를 맞춰주세요"))
-                        .font(.headline).multilineTextAlignment(.center).padding(14)
-                        .background(.black.opacity(0.65), in: RoundedRectangle(cornerRadius: 16))
-                        .padding()
-                    Spacer()
+                VStack(spacing: 24) {
+                    Text(LocalizedStringKey(isCapture ? "알람을 해제할 장소를 촬영하세요" : "사진과 같은 위치에서 카메라를 맞춰주세요"))
+                        .font(.system(size: isCapture ? 16 : 18, weight: .medium))
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, isCapture ? 20 : 24).padding(.vertical, isCapture ? 12 : 16)
+                        .background(Color.black.opacity(isCapture ? 0.7 : 0.6),
+                                    in: RoundedRectangle(cornerRadius: isCapture ? 24 : 16, style: .continuous))
+                        .padding(.top, 72)
+                        .padding(.horizontal, 16)
+                    CornerBrackets().stroke(.white.opacity(0.75), style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                        .aspectRatio(isCapture ? 0.9 : 1, contentMode: .fit)
+                        .padding(.horizontal, 28)
+                        .frame(maxHeight: .infinity)
+                        .allowsHitTesting(false).accessibilityHidden(true)
                     if isCapture {
-                        if captureError { Text("사진을 촬영할 수 없습니다. 다시 시도해 주세요.") }
+                        if captureError { Text("사진을 촬영할 수 없습니다. 다시 시도해 주세요.").font(.system(size: 13)) }
                         Button {
                             camera.takePhoto()
                         } label: {
-                            Image(systemName: "circle.inset.filled").font(.system(size: 76))
+                            Circle().fill(FA.primary).frame(width: 80, height: 80)
+                                .overlay(Circle().strokeBorder(.white, lineWidth: 8))
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel("사진 촬영")
-                        .padding(.bottom, 26)
+                        .padding(.bottom, 40)
                     } else {
                         scorePanel
                     }
                 }
                 .foregroundStyle(.white)
             }
-            .background(.black)
+            .ignoresSafeArea(edges: isCapture ? [] : .bottom)
         case .denied:
             FADarkState(systemImage: "camera", title: "카메라 권한이 필요합니다",
                         message: "설정에서 Focus Alarm의 카메라 권한을 허용해 주세요.") {
@@ -190,12 +200,22 @@ struct PhotoMissionView: View {
         return VStack(spacing: 12) {
             Text("\(score)%").font(.system(size: scoreFontSize, weight: .light))
                 .monospacedDigit().lineLimit(1).minimumScaleFactor(0.5).foregroundStyle(color)
-            ProgressView(value: Double(score), total: 100).tint(color).accessibilityLabel("사진 일치도")
+            GeometryReader { proxy in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(.white.opacity(0.2))
+                    Capsule().fill(color).frame(width: proxy.size.width * CGFloat(score) / 100)
+                }
+            }
+            .frame(height: 8)
+            .accessibilityElement()
+            .accessibilityLabel("사진 일치도")
+            .accessibilityValue(Text(verbatim: "\(score)%"))
             Text(LocalizedStringKey(holding ? "1.5초간 유지하세요…" : "기준 사진과 같은 구도로 맞춰주세요."))
-                .font(.subheadline).foregroundStyle(.white.opacity(0.8))
+                .font(.system(size: 14)).foregroundStyle(.white.opacity(0.7))
         }
-        .frame(maxWidth: .infinity).padding(24)
-        .background(.black.opacity(0.75), in: UnevenRoundedRectangle(topLeadingRadius: 24, topTrailingRadius: 24))
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, 24).padding(.top, 24).padding(.bottom, 44)
+        .background(Color.black.opacity(0.75), in: UnevenRoundedRectangle(topLeadingRadius: 24, topTrailingRadius: 24))
     }
 
     private func startCamera(runID: UUID, events: AsyncStream<MissionCamera.Event>.Continuation) async {

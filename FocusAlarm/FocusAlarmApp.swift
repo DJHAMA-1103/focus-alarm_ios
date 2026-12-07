@@ -32,15 +32,10 @@ private struct AlarmHomeView: View {
     private let router = PhotoMissionRouter.shared
 
     var body: some View {
-        NavigationStack {
+        VStack(spacing: 0) {
+            header
             ScrollView {
                 VStack(spacing: 16) {
-                    if store.alarms.isEmpty {
-                        Text("알람이 없습니다")
-                            .foregroundStyle(FA.onSurfaceVariant)
-                            .frame(maxWidth: .infinity)
-                            .containerRelativeFrame(.vertical) { height, _ in height * 0.7 }
-                    }
                     ForEach(store.alarms) { alarm in alarmCard(alarm) }
                     if let message = store.message {
                         FAMessage(text: message)
@@ -48,42 +43,32 @@ private struct AlarmHomeView: View {
                     if store.needsSettings { AppSettingsLink() }
                 }
                 .padding(.horizontal, 24)
-                .padding(.vertical, 32)
             }
-            .background(FA.background)
-            .toolbarBackground(FA.background, for: .navigationBar)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .principal) {
-                    Text("알람").font(.subheadline.weight(.semibold)).padding(.horizontal, 24).padding(.vertical, 8)
-                        .foregroundStyle(.white).background(FA.primary, in: Capsule())
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button { presented = .settings } label: { Image(systemName: "gearshape").foregroundStyle(FA.onSurfaceVariant) }
-                        .accessibilityLabel("설정")
+            .overlay {
+                if store.alarms.isEmpty {
+                    Text("알람이 없습니다").font(.system(size: 16)).foregroundStyle(FA.onSurfaceVariant)
                 }
             }
-            .safeAreaInset(edge: .bottom) {
-                VStack(spacing: 0) {
-                    Button("추가") { addAlarm() }
-                        .buttonStyle(FAPrimaryButtonStyle())
-                        .padding(.horizontal, 24)
-                        .disabled(!store.hasResolvedAccess || store.isBusy || store.storageUnavailable)
-                    if canLoadAds && ads.canDisplayBanner && bannerWidth >= 320 {
-                        AlarmBanner(ads: ads, width: bannerWidth) {
-                            scenePhase == .active && UIApplication.shared.applicationState == .active
-                                && presented == nil && mission == nil && deferredMission == nil
-                                && router.pending == nil && premium.hasCheckedEntitlement && !premium.isPremium
-                                && !store.hasLiveAlertingAlarm()
-                        }
+            VStack(spacing: 0) {
+                Button("추가") { addAlarm() }
+                    .buttonStyle(FAPrimaryButtonStyle())
+                    .disabled(!store.hasResolvedAccess || store.isBusy || store.storageUnavailable)
+                    .padding(.horizontal, 24)
+                if canLoadAds && ads.canDisplayBanner && bannerWidth >= 320 {
+                    AlarmBanner(ads: ads, width: bannerWidth) {
+                        scenePhase == .active && UIApplication.shared.applicationState == .active
+                            && presented == nil && mission == nil && deferredMission == nil
+                            && router.pending == nil && premium.hasCheckedEntitlement && !premium.isPremium
+                            && !store.hasLiveAlertingAlarm()
                     }
                 }
-                .padding(.vertical, 8)
-                .frame(maxWidth: .infinity)
-                .background(FA.background)
-                .onGeometryChange(for: CGFloat.self) { floor($0.size.width) } action: { bannerWidth = $0 }
             }
+            .padding(.top, 24)
+            .padding(.bottom, 16)
+            .frame(maxWidth: .infinity)
+            .onGeometryChange(for: CGFloat.self) { floor($0.size.width) } action: { bannerWidth = $0 }
         }
+        .background(FA.background.ignoresSafeArea())
         .task { await store.observeAlarms() }
         .task { await premium.observeTransactions() }
         .task(id: scenePhase) {
@@ -108,7 +93,7 @@ private struct AlarmHomeView: View {
             receiveMission()
         }
         .onChange(of: router.pending) { receiveMission() }
-        .sheet(item: $presented, onDismiss: onHomeSheetDismissed) { screen in
+        .fullScreenCover(item: $presented, onDismiss: onHomeSheetDismissed) { screen in
             switch screen {
             case let .editor(alarm):
                 AlarmEditor(store: store, premium: premium, language: language,
@@ -116,50 +101,86 @@ private struct AlarmHomeView: View {
             case .settings:
                 SettingsView(language: $language, store: store, premium: premium, ads: ads)
             case .upgrade:
-                NavigationStack {
-                    ScrollView {
-                        PremiumSection(premium: premium)
-                            .padding(24)
-                    }
-                        .background(FA.background)
-                        .navigationTitle("프리미엄")
-                        .toolbar {
-                            ToolbarItem(placement: .cancellationAction) {
-                                Button("닫기") { presented = nil }
-                            }
-                        }
-                }
+                PremiumScreen(premium: premium) { presented = nil }
             }
         }
-        .fullScreenCover(item: $mission) { request in
-            if premium.hasCheckedEntitlement || ProcessInfo.processInfo.arguments.contains("-photo-mission-preview") {
-                let reference = store.reference(for: request, premium: premium.isPremium)
-                PhotoMissionView(reference: reference, onSave: nil, onMatch: {
-                    guard store.reference(for: request, premium: premium.isPremium) == reference else { return .referenceChanged }
-                    return store.stopAfterMatch(request)
-                })
-            } else {
-                ProgressView().task { await premium.refreshEntitlement() }
-            }
+        .background {
+            // A separate host so the mission cover never competes with the screen cover above.
+            Color.clear
+                .fullScreenCover(item: $mission) { request in
+                    if premium.hasCheckedEntitlement || isMissionPreview {
+                        let reference = store.reference(for: request, premium: premium.isPremium)
+                        PhotoMissionView(reference: reference, onSave: nil, onMatch: {
+                            guard store.reference(for: request, premium: premium.isPremium) == reference else { return .referenceChanged }
+                            return store.stopAfterMatch(request)
+                        })
+                    } else {
+                        ProgressView().task { await premium.refreshEntitlement() }
+                    }
+                }
         }
         #if DEBUG
         .task {
             let arguments = ProcessInfo.processInfo.arguments
-            if arguments.contains("-photo-mission-preview") {
-                router.open(alarmID: UUID())
-            } else if arguments.contains("-alarm-editor-preview") {
-                edit(FocusAlarmRecord(hour: 7, minute: 0))
-            } else if arguments.contains("-settings-preview") {
+            switch ScreenshotDemo.scene {
+            case "mission":
+                if let first = store.alarms.first { router.open(alarmID: first.id) }
+            case "capture":
                 presented = .settings
-            } else if arguments.contains("-premium-preview") {
-                presented = .upgrade
+            case "dayPhotos":
+                if let first = store.alarms.first { edit(first) }
+            case "editor":
+                edit(FocusAlarmRecord(hour: 6, minute: 30, days: [.monday, .tuesday, .wednesday, .thursday, .friday]))
+            case "settings":
+                presented = .settings
+            default:
+                if arguments.contains("-photo-mission-preview") {
+                    router.open(alarmID: UUID())
+                } else if arguments.contains("-alarm-editor-preview") {
+                    edit(FocusAlarmRecord(hour: 7, minute: 0))
+                } else if arguments.contains("-settings-preview") {
+                    presented = .settings
+                } else if arguments.contains("-premium-preview") {
+                    presented = .upgrade
+                }
             }
         }
         #endif
     }
 
+    private var isMissionPreview: Bool {
+        #if DEBUG
+        if ScreenshotDemo.isActive { return true }
+        #endif
+        return ProcessInfo.processInfo.arguments.contains("-photo-mission-preview")
+    }
+
+    /// 48pt spacer, the black "알람" tab and the settings gear, as on the web preview.
+    private var header: some View {
+        HStack {
+            Color.clear.frame(width: 48, height: 48)
+            Spacer()
+            Text("알람").font(.system(size: 14, weight: .medium)).foregroundStyle(.white)
+                .padding(.horizontal, 24).padding(.vertical, 10)
+                .background(FA.primary, in: Capsule())
+            Spacer()
+            Button { presented = .settings } label: {
+                Image(systemName: "gearshape").font(.system(size: 22)).foregroundStyle(FA.onSurfaceVariant)
+                    .frame(width: 48, height: 48).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("설정")
+        }
+        .padding(.horizontal, 24)
+        .padding(.top, 13)
+        .padding(.bottom, 32)
+    }
+
     private var canLoadAds: Bool {
-        scenePhase == .active && presented == nil && mission == nil && deferredMission == nil
+        #if DEBUG
+        if ScreenshotDemo.isActive { return false }
+        #endif
+        return scenePhase == .active && presented == nil && mission == nil && deferredMission == nil
             && router.pending == nil && store.alerting.isEmpty && premium.hasCheckedEntitlement && !premium.isPremium
     }
 
@@ -211,27 +232,29 @@ private struct AlarmHomeView: View {
     private func alarmCard(_ alarm: FocusAlarmRecord) -> some View {
         let isOverFreeLimit = premium.hasCheckedEntitlement && !premium.isPremium
             && store.library.requiresPremium(for: alarm.id, freeLimit: AlarmStore.freeLimit)
-        return HStack(spacing: 16) {
+        return HStack(spacing: 8) {
             Button { edit(alarm) } label: {
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: 2) {
                     Group {
                         if alarm.label.isEmpty { Text("알람") } else { Text(alarm.label) }
                     }
-                    .font(.caption).foregroundStyle(FA.onSurfaceVariant)
-                    Text(alarm.displayTime).tracking(1).font(.system(.title, design: .default, weight: .light))
-                        .monospacedDigit().foregroundStyle(alarm.enabled ? FA.primary : FA.onSurfaceVariant)
-                    if alarm.days.isEmpty { Text("한 번만").font(.subheadline).foregroundStyle(.secondary) }
-                    else {
-                        Text(AlarmDay.allCases.filter(alarm.days.contains).map { $0.title(in: locale) }.joined(separator: " · "))
-                            .font(.subheadline).foregroundStyle(.secondary)
+                    .font(.system(size: 12)).foregroundStyle(FA.onSurfaceVariant)
+                    Text(verbatim: "\(alarm.displayTime12) \(alarm.periodText)")
+                        .font(.system(size: 28, weight: .light)).tracking(1).monospacedDigit()
+                        .foregroundStyle(alarm.enabled ? FA.primary : FA.disabled)
+                        .lineLimit(1)
+                    alarm.days.summary(in: locale).font(.system(size: 14)).foregroundStyle(FA.onSurfaceVariant)
+                    Group {
+                        if store.alerting.contains(alarm.id) {
+                            Text("알람이 울리는 중입니다.").foregroundStyle(FA.onSurfaceVariant)
+                        } else if isOverFreeLimit {
+                            Text("프리미엄에서 다시 켤 수 있습니다.").foregroundStyle(FA.onSurfaceVariant)
+                        } else if premium.isPremium ? (alarm.photo == nil && alarm.dayPhotos.isEmpty && store.sharedPhoto == nil) : store.sharedPhoto == nil {
+                            Label("사진 미등록", systemImage: "exclamationmark.triangle").foregroundStyle(FA.warningText)
+                        }
                     }
-                    if store.alerting.contains(alarm.id) {
-                        Text("알람이 울리는 중입니다.").font(.caption).foregroundStyle(.secondary)
-                    } else if isOverFreeLimit {
-                        Text("프리미엄에서 다시 켤 수 있습니다.").font(.caption).foregroundStyle(.secondary)
-                    } else if premium.isPremium ? (alarm.photo == nil && alarm.dayPhotos.isEmpty && store.sharedPhoto == nil) : store.sharedPhoto == nil {
-                        Label("사진 미등록", systemImage: "exclamationmark.triangle").font(.caption).foregroundStyle(.orange)
-                    }
+                    .font(.system(size: 12))
+                    .padding(.top, 2)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
@@ -241,13 +264,12 @@ private struct AlarmHomeView: View {
             Toggle("알람 활성화", isOn: Binding(get: { alarm.enabled }, set: { _ in
                 Task { await store.toggle(alarm, language: language) }
             }))
-            .labelsHidden()
-            .fixedSize()
-            .tint(FA.primary)
+            .toggleStyle(FASwitchStyle())
             .disabled(!store.hasResolvedAccess || store.isBusy || store.alerting.contains(alarm.id)
                       || (isOverFreeLimit && !alarm.enabled))
         }
-        .faCard(padding: 20)
+        .padding(20)
+        .background(FA.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 }
 

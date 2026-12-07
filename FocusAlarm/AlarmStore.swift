@@ -38,7 +38,15 @@ final class AlarmStore {
         } catch {
             storageUnavailable = true
             message = "저장한 알람을 읽을 수 없습니다."
+        }        #if DEBUG
+        if ScreenshotDemo.isActive {
+            // Sample alarms for store screenshots; kept in memory only.
+            let photo = ScreenshotDemo.samplePhoto().flatMap { try? AlarmFiles.savePhoto($0) }
+            library = AlarmLibrary(alarms: ScreenshotDemo.alarms(photo: photo), sharedPhoto: photo)
+            storageUnavailable = false
+            message = nil
         }
+        #endif
     }
 
     var alarms: [FocusAlarmRecord] { library.alarms }

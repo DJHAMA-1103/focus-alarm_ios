@@ -17,6 +17,14 @@ final class PremiumStore {
 
     enum ProductStatus { case idle, loading, available, unavailable, failed }
 
+    /// Price for the buy button. Screenshot mode shows the Korean list price without a store connection.
+    var displayPrice: String? {
+        #if DEBUG
+        if product == nil, ScreenshotDemo.isActive { return "₩1,900" }
+        #endif
+        return product?.displayPrice
+    }
+
     func observeTransactions() async {
         for await result in Transaction.updates {
             guard case let .verified(transaction) = result, transaction.productID == Self.productID else { continue }
@@ -29,6 +37,13 @@ final class PremiumStore {
     /// overwrite a newer result. Returns this pass's own result.
     @discardableResult
     func refreshEntitlement() async -> Bool {
+        #if DEBUG
+        if ScreenshotDemo.isActive {
+            isPremium = ScreenshotDemo.scene == "dayPhotos"
+            hasCheckedEntitlement = true
+            return isPremium
+        }
+        #endif
         let previous = entitlementTask
         let task = Task { @MainActor [weak self] () -> Bool in
             _ = await previous?.value

@@ -118,3 +118,7 @@
 "확인" = "OK";
 "후면 카메라 미리보기" = "Rear camera preview";
 "후면 카메라가 있는 iPhone에서 확인해 주세요." = "Try on an iPhone with a rear camera.";
+"알람을 해제할 장소를 촬영하세요" = "Take a photo of the place that will turn off your alarm";
+"매일" = "Everyday";
+"평일" = "Weekdays";
+"주말" = "Weekends";

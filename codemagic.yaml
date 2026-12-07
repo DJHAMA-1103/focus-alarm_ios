@@ -27,7 +27,7 @@ workflows:
           test -f "$app/alarm-0-2.wav"
           test -f "$app/PrivacyInfo.xcprivacy"
           ditto -c -k --keepParent "$app" artifacts/FocusAlarm-simulator.app.zip
-      - name: Install and launch on iPhone 17
+      - name: Capture Korean screens on iPhone 17 Pro Max (App Store 6.9")
         script: |
           set -euo pipefail
           app='build/simulator/Build/Products/Debug-iphonesimulator/FocusAlarm.app'
@@ -35,23 +35,21 @@ workflows:
           simulator_id=$(xcrun simctl list devices available -j | python3 -c '
           import json, sys
           devices = json.load(sys.stdin)["devices"]["com.apple.CoreSimulator.SimRuntime.iOS-26-5"]
-          print(next(device["udid"] for device in devices if device["name"] == "iPhone 17"))
+          print(next(device["udid"] for device in devices if device["name"] == "iPhone 17 Pro Max"))
           ')
           xcrun simctl bootstatus "$simulator_id" -b
-          xcrun simctl status_bar "$simulator_id" override --time '9:41'
+          xcrun simctl status_bar "$simulator_id" override --time '9:41' --batteryState charged --batteryLevel 100             --cellularMode active --cellularBars 4 --wifiBars 3
           xcrun simctl install "$simulator_id" "$app"
-          xcrun simctl launch "$simulator_id" "$bundle_id"
-          sleep 2
-          xcrun simctl io "$simulator_id" screenshot artifacts/simulator-home.png
+          locale_args=(-AppleLanguages '(ko)' -AppleLocale ko_KR)
+          # Free home screen with live test ads (no demo data): checks the banner path.
+          xcrun simctl launch "$simulator_id" "$bundle_id" "${locale_args[@]}"
+          sleep 12
+          xcrun simctl io "$simulator_id" screenshot artifacts/simulator-home-ads.png
           xcrun simctl terminate "$simulator_id" "$bundle_id"
-          xcrun simctl launch "$simulator_id" "$bundle_id" -photo-mission-preview
-          sleep 2
-          xcrun simctl io "$simulator_id" screenshot artifacts/simulator-photo-mission.png
-          xcrun simctl terminate "$simulator_id" "$bundle_id"
-          for screen in alarm-editor settings premium; do
-            xcrun simctl launch "$simulator_id" "$bundle_id" "-$screen-preview"
-            sleep 2
-            xcrun simctl io "$simulator_id" screenshot "artifacts/simulator-$screen.png"
+          for scene in home mission capture dayPhotos editor settings; do
+            xcrun simctl launch "$simulator_id" "$bundle_id" "${locale_args[@]}" -FocusAlarmScreenshotScene "$scene"
+            sleep 5
+            xcrun simctl io "$simulator_id" screenshot "artifacts/appstore-ko-$scene.png"
             xcrun simctl terminate "$simulator_id" "$bundle_id"
           done
     artifacts:

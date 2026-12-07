@@ -459,49 +459,55 @@ const slides: SlideConfig[] = [
     id: "01-hero",
     title: "절대 늦잠 자지 않는\n알람",
     subtitle: "장소로 이동해야 꺼지는 스마트 알람",
-    screen: <ScreenMain />,
+    screen: <RealScreen name="home" />,
     gradient: "from-[#FF6B35] to-[#E8453C]",
   },
   {
     id: "02-camera-match",
     title: "카메라로 정확히\n맞춰야 해제",
     subtitle: "등록한 장소를 85% 이상 일치시켜야 알람이 꺼져요",
-    screen: <ScreenCameraMatch />,
+    screen: <RealScreen name="mission" />,
     gradient: "from-[#E8453C] to-[#C0392B]",
   },
   {
     id: "03-capture",
     title: "장소를 촬영하면\n알람 준비 완료",
     subtitle: "매일 가는 세면대, 싱크대 등 원하는 장소를 등록하세요",
-    screen: <ScreenCameraCapture />,
+    screen: <RealScreen name="capture" />,
     gradient: "from-[#FF6B35] to-[#FF8F5E]",
   },
   {
     id: "04-day-photos",
     title: "요일별 다른 장소\n설정 가능",
     subtitle: "월요일은 싱크대, 화요일은 세면대 — 매일 다르게!",
-    screen: <ScreenPremium />,
+    screen: <RealScreen name="dayPhotos" />,
     gradient: "from-[#E8453C] to-[#FF6B35]",
   },
   {
     id: "05-setting",
     title: "심플하고 직관적인\n알람 설정",
     subtitle: "시간, 요일, 소리, 볼륨을 간편하게 설정하세요",
-    screen: <ScreenAlarmSetting />,
+    screen: <RealScreen name="editor" />,
     gradient: "from-[#FF8F5E] to-[#FF6B35]",
   },
   {
     id: "06-premium",
     title: "광고 없이\n프리미엄으로",
     subtitle: "일회성 결제로 모든 기능을 영구 사용하세요",
-    screen: <ScreenSettings />,
+    screen: <RealScreen name="settings" />,
     gradient: "from-[#C0392B] to-[#E8453C]",
   },
 ];
 
-/* ─── Phone Frame (iPhone, Dynamic Island) ─── */
+/* ─── Real app capture (appstore-ko-*.png from the Codemagic ios-simulator build) ─── */
+function RealScreen({ name }: { name: string }) {
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={`/screens/${name}.png`} alt="" className="w-full h-full object-cover object-top" />;
+}
+
+/* ─── Phone Frame (iPhone; the capture already contains the Dynamic Island) ─── */
 const PHONE_W = 260;
-const PHONE_H = 564;
+const PHONE_H = 546;
 const PHONE_SCALE = 3.6;
 
 function PhoneFrame({ children }: { children: React.ReactNode }) {
@@ -510,7 +516,6 @@ function PhoneFrame({ children }: { children: React.ReactNode }) {
       <div className="absolute inset-0 rounded-[44px] bg-[#1A1A1A] shadow-2xl" style={{ padding: 8 }}>
         <div className="w-full h-full rounded-[36px] overflow-hidden bg-white">{children}</div>
       </div>
-      <div className="absolute top-[15px] left-1/2 -translate-x-1/2 w-[62px] h-[18px] bg-black rounded-full z-20" />
     </div>
   );
 }

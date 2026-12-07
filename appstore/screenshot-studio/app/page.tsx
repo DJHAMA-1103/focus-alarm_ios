@@ -457,7 +457,7 @@ interface SlideConfig {
 const slides: SlideConfig[] = [
   {
     id: "01-hero",
-    title: "절대 늦잠 자지 않는\n알람",
+    title: "늦잠을 막는\n사진 미션 알람",
     subtitle: "장소로 이동해야 꺼지는 스마트 알람",
     screen: <RealScreen name="home" />,
     gradient: "from-[#FF6B35] to-[#E8453C]",

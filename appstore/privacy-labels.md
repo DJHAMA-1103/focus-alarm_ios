@@ -6,7 +6,7 @@
 
 기본 빌드는 비맞춤 광고(`npa=1`)이며 ATT를 묻지 않습니다(`FOCUS_ALARM_AD_TRACKING`이 NO).
 그래서 "추적에 사용" 항목은 모두 **아니요**로 신고합니다.
-`FOCUS_ALARM_AD_TRACKING=YES`로 빌드하면 기기 ID와 광고 데이터를 "추적에 사용: 예"로 바꿔야 합니다.
+`FOCUS_ALARM_AD_TRACKING=YES`로 빌드하면 기기 ID와 광고 데이터를 "추적에 사용: 예"로 바꿔야 합니다. 그때는 Info.plist와 각 언어 InfoPlist.strings에 `NSUserTrackingUsageDescription`을 다시 넣어야 합니다. 추적이 NO일 때는 이 문구가 있으면 출시 빌드가 멈춥니다.
 
 | 데이터 유형 | 수집 | 목적 | 사용자와 연결 | 추적 |
 |---|---|---|---|---|

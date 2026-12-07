@@ -229,6 +229,9 @@ workflows:
           usage = info.get("NSUserTrackingUsageDescription")
           if tracking == "YES" and not (isinstance(usage, str) and usage.strip()):
               raise SystemExit("Tracking is enabled without NSUserTrackingUsageDescription.")
+          if tracking == "NO" and usage is not None:
+              # App Review expects an ATT prompt when the usage string ships; the NO build never asks.
+              raise SystemExit("Remove NSUserTrackingUsageDescription while ad tracking is off.")
           PY
     artifacts:
       - build/ios/ipa/*.ipa

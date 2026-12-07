@@ -1,3 +1,2 @@
 "NSAlarmKitUsageDescription" = "Focus Alarm schedules alarms that ring on your Lock Screen at the time you choose.";
 "NSCameraUsageDescription" = "Focus Alarm uses the camera to take a location photo and compare it on-device during a photo mission.";
-"NSUserTrackingUsageDescription" = "If you allow tracking, Google Ads can use your device’s advertising identifier to show personalized ads.";

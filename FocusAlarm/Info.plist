@@ -18,8 +18,6 @@
 	<string>$(FOCUS_ALARM_PRIVACY_POLICY_URL)</string>
 	<key>FocusAlarmAdTrackingEnabled</key>
 	<string>$(FOCUS_ALARM_AD_TRACKING)</string>
-	<key>NSUserTrackingUsageDescription</key>
-	<string>허용하면 Google 광고가 기기의 광고 식별자를 사용해 맞춤 광고를 제공할 수 있습니다.</string>
 	<key>SKAdNetworkItems</key>
 	<array>
 		<dict>

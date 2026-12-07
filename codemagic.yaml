@@ -19,7 +19,7 @@ workflows:
           xcodebuild build \
             -project FocusAlarm.xcodeproj -scheme FocusAlarm \
             -configuration Debug -sdk iphonesimulator \
-            -destination 'platform=iOS Simulator,name=iPhone 17,OS=26.5' \
+            -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath build/simulator \
             CODE_SIGN_IDENTITY='' CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO \
             2>&1 | tee artifacts/simulator-build.log

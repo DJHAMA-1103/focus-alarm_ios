@@ -26,7 +26,7 @@ asc pricing availability create --app APP_ID --all-territories --available true 
 
 ## 2. 설명·키워드·URL (ko / en-US / ja)
 
-`metadata/` 안의 `__PRIVACY_URL__`, `__SUPPORT_URL__`을 `site/` 게시 주소로 바꾼 뒤:
+`metadata/` 안의 `__PRIVACY_URL__`, `__SUPPORT_URL__`, `__MARKETING_URL__`을 `site/` 게시 주소로 바꿉니다. 마케팅 URL은 개발자 홈페이지 주소입니다. Google은 그 주소의 도메인 루트에서 `/app-ads.txt`를 찾습니다.
 
 ```bash
 asc metadata validate --dir appstore/metadata --check-urls

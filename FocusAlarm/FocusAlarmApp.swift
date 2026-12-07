@@ -9,7 +9,8 @@ struct FocusAlarmApp: App {
         WindowGroup {
             AlarmHomeView(language: $language)
                 .environment(\.locale, language.locale)
-                .tint(.primary)
+                .tint(FA.primary)
+                .preferredColorScheme(.light)
         }
     }
 }
@@ -35,35 +36,37 @@ private struct AlarmHomeView: View {
             ScrollView {
                 VStack(spacing: 16) {
                     if store.alarms.isEmpty {
-                        ContentUnavailableView("알람이 없습니다", systemImage: "alarm")
-                            .padding(.top, 80)
+                        Text("알람이 없습니다")
+                            .foregroundStyle(FA.onSurfaceVariant)
+                            .frame(maxWidth: .infinity)
+                            .containerRelativeFrame(.vertical) { height, _ in height * 0.7 }
                     }
                     ForEach(store.alarms) { alarm in alarmCard(alarm) }
                     if let message = store.message {
-                        Text(LocalizedStringKey(message)).font(.footnote).foregroundStyle(.secondary)
+                        FAMessage(text: message)
                     }
                     if store.needsSettings { AppSettingsLink() }
                 }
-                .padding(24)
+                .padding(.horizontal, 24)
+                .padding(.vertical, 32)
             }
+            .background(FA.background)
+            .toolbarBackground(FA.background, for: .navigationBar)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .principal) {
                     Text("알람").font(.subheadline.weight(.semibold)).padding(.horizontal, 24).padding(.vertical, 8)
-                        .foregroundStyle(Color(uiColor: .systemBackground)).background(.primary, in: Capsule())
+                        .foregroundStyle(.white).background(FA.primary, in: Capsule())
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button { presented = .settings } label: { Image(systemName: "gearshape") }
+                    Button { presented = .settings } label: { Image(systemName: "gearshape").foregroundStyle(FA.onSurfaceVariant) }
                         .accessibilityLabel("설정")
                 }
             }
             .safeAreaInset(edge: .bottom) {
                 VStack(spacing: 0) {
                     Button("추가") { addAlarm() }
-                        .fontWeight(.semibold)
-                        .frame(maxWidth: .infinity, minHeight: 56)
-                        .foregroundStyle(Color(uiColor: .systemBackground))
-                        .background(.primary, in: Capsule())
+                        .buttonStyle(FAPrimaryButtonStyle())
                         .padding(.horizontal, 24)
                         .disabled(!store.hasResolvedAccess || store.isBusy || store.storageUnavailable)
                     if canLoadAds && ads.canDisplayBanner && bannerWidth >= 320 {
@@ -77,7 +80,7 @@ private struct AlarmHomeView: View {
                 }
                 .padding(.vertical, 8)
                 .frame(maxWidth: .infinity)
-                .background(.background)
+                .background(FA.background)
                 .onGeometryChange(for: CGFloat.self) { floor($0.size.width) } action: { bannerWidth = $0 }
             }
         }
@@ -114,7 +117,11 @@ private struct AlarmHomeView: View {
                 SettingsView(language: $language, store: store, premium: premium, ads: ads)
             case .upgrade:
                 NavigationStack {
-                    Form { PremiumSection(premium: premium) }
+                    ScrollView {
+                        PremiumSection(premium: premium)
+                            .padding(24)
+                    }
+                        .background(FA.background)
                         .navigationTitle("프리미엄")
                         .toolbar {
                             ToolbarItem(placement: .cancellationAction) {
@@ -137,8 +144,15 @@ private struct AlarmHomeView: View {
         }
         #if DEBUG
         .task {
-            if ProcessInfo.processInfo.arguments.contains("-photo-mission-preview") {
+            let arguments = ProcessInfo.processInfo.arguments
+            if arguments.contains("-photo-mission-preview") {
                 router.open(alarmID: UUID())
+            } else if arguments.contains("-alarm-editor-preview") {
+                edit(FocusAlarmRecord(hour: 7, minute: 0))
+            } else if arguments.contains("-settings-preview") {
+                presented = .settings
+            } else if arguments.contains("-premium-preview") {
+                presented = .upgrade
             }
         }
         #endif
@@ -200,10 +214,12 @@ private struct AlarmHomeView: View {
         return HStack(spacing: 16) {
             Button { edit(alarm) } label: {
                 VStack(alignment: .leading, spacing: 4) {
-                    if alarm.label.isEmpty { Text("알람").font(.caption).foregroundStyle(.secondary) }
-                    else { Text(alarm.label).font(.caption).foregroundStyle(.secondary) }
-                    Text(alarm.displayTime).font(.system(.largeTitle, design: .default, weight: .light))
-                        .monospacedDigit().foregroundStyle(alarm.enabled ? Color.primary : Color.secondary)
+                    Group {
+                        if alarm.label.isEmpty { Text("알람") } else { Text(alarm.label) }
+                    }
+                    .font(.caption).foregroundStyle(FA.onSurfaceVariant)
+                    Text(alarm.displayTime).tracking(1).font(.system(.title, design: .default, weight: .light))
+                        .monospacedDigit().foregroundStyle(alarm.enabled ? FA.primary : FA.onSurfaceVariant)
                     if alarm.days.isEmpty { Text("한 번만").font(.subheadline).foregroundStyle(.secondary) }
                     else {
                         Text(AlarmDay.allCases.filter(alarm.days.contains).map { $0.title(in: locale) }.joined(separator: " · "))
@@ -227,12 +243,11 @@ private struct AlarmHomeView: View {
             }))
             .labelsHidden()
             .fixedSize()
+            .tint(FA.primary)
             .disabled(!store.hasResolvedAccess || store.isBusy || store.alerting.contains(alarm.id)
                       || (isOverFreeLimit && !alarm.enabled))
         }
-        .padding(20)
-        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16))
-        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(.quaternary))
+        .faCard(padding: 20)
     }
 }
 

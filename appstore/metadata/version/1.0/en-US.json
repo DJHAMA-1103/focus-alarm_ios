@@ -2,5 +2,6 @@
   "description": "Schedule a one-time alarm or repeat it on chosen weekdays.\n\nWhen the alarm rings, tap Open Photo Mission on the Lock Screen and line up the camera with a place photo you registered earlier. When the view matches, the alarm stops. Register a spot away from your bed, such as the bathroom sink, the front door, or your desk, and you have to get up to reach it. The system Stop button is always there when you need it.\n\nFeatures\n- One-time and weekly repeating alarms\n- Alarm label, sound, and volume\n- Photo mission that compares your place photo with the live camera on the device\n- Korean, English, and Japanese\n\nFree\n- Up to 3 alarms\n- One shared place photo\n- A banner ad at the bottom of the alarm list\n\nPremium (one-time purchase)\n- Unlimited alarms\n- No ads\n- A default photo and weekday photos for each alarm\n\nPhotos and camera frames are compared on your iPhone and are never uploaded.",
   "keywords": "alarm,wake up,morning,oversleep,alarm clock,photo,mission,camera,routine,sleep,early riser",
   "promotionalText": "An alarm that stops when you walk to a registered spot and match its photo. Get out of bed for real.",
-  "supportUrl": "__SUPPORT_URL__"
+  "supportUrl": "__SUPPORT_URL__",
+  "marketingUrl": "__MARKETING_URL__"
 }

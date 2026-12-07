@@ -14,6 +14,7 @@
 		A10000000000000000000006 /* AlarmEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000008; };
 		A10000000000000000000007 /* PremiumStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000009; };
 		A10000000000000000000008 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000000A; };
+		A10000000000000000000F01 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000F01; };
 		A10000000000000000000009 /* Ads.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000000B; };
 		A10000000000000000000014 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000014; };
 		A10000000000000000000015 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000015; };
@@ -49,6 +50,7 @@
 		A20000000000000000000008 /* AlarmEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlarmEditor.swift; sourceTree = "<group>"; };
 		A20000000000000000000009 /* PremiumStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PremiumStore.swift; sourceTree = "<group>"; };
 		A2000000000000000000000A /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		A20000000000000000000F01 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		A2000000000000000000000B /* Ads.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Ads.swift; sourceTree = "<group>"; };
 		A20000000000000000000014 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Assets.xcassets"; sourceTree = "<group>"; };
 		A20000000000000000000015 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = "PrivacyInfo.xcprivacy"; sourceTree = "<group>"; };
@@ -106,6 +108,7 @@
 				A20000000000000000000008 /* AlarmEditor.swift */,
 				A20000000000000000000009 /* PremiumStore.swift */,
 				A2000000000000000000000A /* SettingsView.swift */,
+				A20000000000000000000F01 /* Theme.swift */,
 				A2000000000000000000000B /* Ads.swift */,
 				A20000000000000000000014 /* Assets.xcassets */,
 				A20000000000000000000015 /* PrivacyInfo.xcprivacy */,
@@ -222,6 +225,7 @@
 				A10000000000000000000006 /* AlarmEditor.swift in Sources */,
 				A10000000000000000000007 /* PremiumStore.swift in Sources */,
 				A10000000000000000000008 /* SettingsView.swift in Sources */,
+				A10000000000000000000F01 /* Theme.swift in Sources */,
 				A10000000000000000000009 /* Ads.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

@@ -12,6 +12,8 @@ struct AlarmEditor: View {
     @State private var pendingRecapture: PhotoSlot?
     @State private var demo: PhotoReview?
     @State private var isDeleting = false
+    @State private var showsTimePicker = false
+    @ScaledMetric(relativeTo: .largeTitle) private var timeFontSize = 64.0
     @State private var soundPreview = SoundPreview()
 
     let store: AlarmStore
@@ -33,19 +35,24 @@ struct AlarmEditor: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 28) {
-                    DatePicker("알람 시간", selection: time, displayedComponents: .hourAndMinute)
-                        .datePickerStyle(.wheel)
-                        .labelsHidden()
-                        .accessibilityLabel("알람 시간")
-                        .frame(maxWidth: .infinity).padding(.vertical, 6)
-                        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 24))
+                    Button { showsTimePicker = true } label: {
+                        Text(alarm.displayTime).tracking(2)
+                            .font(.system(size: timeFontSize, weight: .light)).monospacedDigit()
+                            .foregroundStyle(FA.primary)
+                            .lineLimit(1).minimumScaleFactor(0.5)
+                            .frame(maxWidth: .infinity).padding(.vertical, 40)
+                            .background(FA.surface, in: RoundedRectangle(cornerRadius: 24))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("알람 시간")
+                    .accessibilityValue(alarm.displayTime)
 
                     weekdaysSection
                     soundSection
                     photoSection
 
                     VStack(alignment: .leading, spacing: 10) {
-                        Text("라벨").font(.headline)
+                        FASectionTitle(text: "라벨")
                         TextField("알람 이름 (선택)", text: $alarm.label)
                             .textFieldStyle(.roundedBorder)
                         Toggle("알람 활성화", isOn: $alarm.enabled)
@@ -60,18 +67,30 @@ struct AlarmEditor: View {
                 }
                 .padding(24)
             }
+            .background(FA.background)
             .disabled(store.isBusy)
             .navigationTitle(LocalizedStringKey(isNew ? "새 알람" : "알람 수정"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("닫기") { dismiss() }.disabled(store.isBusy)
+                    FAIconButton(systemName: "xmark", label: "닫기") { dismiss() }.disabled(store.isBusy)
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("저장") { Task { await save() } }.disabled(store.isBusy)
                 }
             }
             .interactiveDismissDisabled(store.isBusy)
+            .sheet(isPresented: $showsTimePicker) {
+                VStack(spacing: 8) {
+                    DatePicker("알람 시간", selection: time, displayedComponents: .hourAndMinute)
+                        .datePickerStyle(.wheel)
+                        .labelsHidden()
+                        .accessibilityLabel("알람 시간")
+                    Button("확인") { showsTimePicker = false }.buttonStyle(FAPrimaryButtonStyle())
+                }
+                .padding(24)
+                .presentationDetents([.height(330), .large])
+            }
             .confirmationDialog("이 알람을 삭제하시겠습니까?", isPresented: $isDeleting, titleVisibility: .visible) {
                 Button("삭제", role: .destructive) {
                     Task { if await store.delete(alarm, language: language) { dismiss() } }
@@ -128,7 +147,7 @@ struct AlarmEditor: View {
 
     private var weekdaysSection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("반복").font(.headline)
+            FASectionTitle(text: "반복")
             HStack(spacing: 4) {
                 ForEach(AlarmDay.allCases) { day in
                     let selected = alarm.days.contains(day)
@@ -136,9 +155,11 @@ struct AlarmEditor: View {
                         if selected { alarm.days.remove(day) } else { alarm.days.insert(day) }
                     } label: {
                         Text(day.title(in: locale)).font(.caption.weight(.semibold)).lineLimit(1)
-                            .frame(maxWidth: .infinity, minHeight: 42)
-                            .foregroundStyle(selected ? Color(uiColor: .systemBackground) : .primary)
-                            .background(selected ? Color.primary : Color.secondary.opacity(0.12), in: Capsule())
+                            .frame(minWidth: 34, minHeight: 36)
+                            .foregroundStyle(selected ? Color.white : FA.onSurfaceVariant)
+                            .background(selected ? FA.primary : FA.surface, in: Circle())
+                            .overlay(Circle().strokeBorder(selected ? FA.primary : FA.surfaceVariant))
+                            .frame(maxWidth: .infinity, minHeight: 44).contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .accessibilityAddTraits(selected ? .isSelected : [])
@@ -150,12 +171,14 @@ struct AlarmEditor: View {
 
     private var soundSection: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("알람 소리").font(.headline)
+            FASectionTitle(text: "알람 소리")
             HStack {
                 Picker("알람 소리", selection: $alarm.sound) {
                     ForEach(AlarmTone.allCases) { tone in Text(LocalizedStringKey(tone.title)).tag(tone) }
                 }
                 .labelsHidden()
+                .frame(maxWidth: .infinity, alignment: .leading).padding(10)
+                .background(FA.surface, in: RoundedRectangle(cornerRadius: 16))
                 Spacer()
                 Button(LocalizedStringKey(soundPreview.playing ? "정지" : "미리듣기")) {
                     if soundPreview.playing { soundPreview.stop() }
@@ -163,7 +186,7 @@ struct AlarmEditor: View {
                 }
                 .buttonStyle(.bordered)
             }
-            Text("알람 볼륨").font(.headline)
+            FASectionTitle(text: "알람 볼륨")
             Picker("알람 볼륨", selection: $alarm.volume) {
                 ForEach(AlarmVolume.allCases) { volume in Text(LocalizedStringKey(volume.title)).tag(volume) }
             }
@@ -176,14 +199,14 @@ struct AlarmEditor: View {
 
     private var photoSection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(LocalizedStringKey(premium.isPremium ? "기본 사진" : "장소 (공통)")).font(.headline)
+            FASectionTitle(text: LocalizedStringKey(premium.isPremium ? "기본 사진" : "장소 (공통)"))
             if !premium.isPremium {
                 Text("무료 버전은 모든 알람이 동일한 장소를 사용합니다")
                     .font(.footnote).foregroundStyle(.secondary)
             }
             photoTile(premium.isPremium ? .base : .shared, height: 180)
             if premium.isPremium && !alarm.days.isEmpty {
-                Text("요일별 사진").font(.headline).padding(.top, 8)
+                FASectionTitle(text: "요일별 사진").padding(.top, 8)
                 Text("사진이 없는 요일은 기본 사진 사용").font(.footnote).foregroundStyle(.secondary)
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 76))], spacing: 9) {
                     ForEach(AlarmDay.allCases.filter(alarm.days.contains)) { day in
@@ -216,7 +239,7 @@ struct AlarmEditor: View {
             else { capture = slot }
         } label: {
             ZStack {
-                RoundedRectangle(cornerRadius: 16).fill(.quaternary)
+                RoundedRectangle(cornerRadius: 16).fill(FA.surface)
                 if let data, let image = UIImage(data: data) {
                     GeometryReader { proxy in
                         Image(uiImage: image).resizable().scaledToFill()

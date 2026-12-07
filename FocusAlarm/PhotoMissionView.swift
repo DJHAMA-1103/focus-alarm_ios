@@ -21,6 +21,7 @@ struct PhotoMissionView: View {
     @State private var referenceStale = false
     @State private var captureError = false
     @State private var saveFailed = false
+    @ScaledMetric(relativeTo: .largeTitle) private var scoreFontSize = 56.0
 
     let reference: Data?
     let onSave: ((Data) -> Bool)?
@@ -32,38 +33,36 @@ struct PhotoMissionView: View {
         NavigationStack {
             Group {
                 if completed {
-                    ContentUnavailableView {
-                        Label("사진 미션 완료", systemImage: "checkmark.circle.fill")
-                    } description: {
-                        Text("등록된 장소와 일치했습니다.")
-                    } actions: {
-                        Button("확인") { dismiss() }
-                            .buttonStyle(.borderedProminent)
+                    FADarkState(systemImage: "checkmark.circle.fill", title: "사진 미션 완료",
+                                message: "등록된 장소와 일치했습니다.", tint: FA.success) {
+                        Button("확인") { dismiss() }.buttonStyle(FALightButtonStyle())
                     }
                 } else if expired || referenceStale {
-                    ContentUnavailableView("사진 미션이 만료되었습니다", systemImage: "alarm",
-                                           description: Text("현재 울리는 알람에서 사진 미션을 다시 열어 주세요."))
+                    FADarkState(systemImage: "alarm", title: "사진 미션이 만료되었습니다",
+                                message: "현재 울리는 알람에서 사진 미션을 다시 열어 주세요.")
                 } else if stopFailed {
-                    ContentUnavailableView {
-                        Label("알람을 중지하지 못했습니다", systemImage: "alarm")
-                    } description: {
-                        Text("다시 시도하거나 잠금 화면의 시스템 중지 버튼을 사용해 주세요.")
-                    } actions: {
-                        Button("알람 중지 다시 시도") { finishMatch() }.buttonStyle(.borderedProminent)
+                    FADarkState(systemImage: "alarm", title: "알람을 중지하지 못했습니다",
+                                message: "다시 시도하거나 잠금 화면의 시스템 중지 버튼을 사용해 주세요.") {
+                        Button("알람 중지 다시 시도") { finishMatch() }.buttonStyle(FALightButtonStyle())
                     }
                 } else if !isCapture && reference == nil {
-                    ContentUnavailableView("등록된 사진이 없습니다", systemImage: "photo",
-                                           description: Text("알람 설정에서 장소 사진을 등록할 수 있습니다."))
+                    FADarkState(systemImage: "photo", title: "등록된 사진이 없습니다",
+                                message: "알람 설정에서 장소 사진을 등록할 수 있습니다.")
                 } else if let candidate, let image = UIImage(data: candidate) {
                     candidateView(image, data: candidate)
                 } else {
                     cameraContent
                 }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(FA.cameraBackground.ignoresSafeArea())
             .navigationTitle(LocalizedStringKey(isCapture ? "장소 사진 촬영" : "사진 미션"))
             .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(FA.cameraBackground, for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
+            .toolbarColorScheme(.dark, for: .navigationBar)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("닫기") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button("닫기") { dismiss() }.tint(.white) }
             }
         }
         .onChange(of: reference) {
@@ -115,13 +114,13 @@ struct PhotoMissionView: View {
             Image(uiImage: image).resizable().scaledToFit().frame(maxHeight: 540)
                 .accessibilityLabel("촬영한 장소 사진")
             HStack {
-                Button("다시 촬영") { saveFailed = false; candidate = nil }.buttonStyle(.bordered)
+                Button("다시 촬영") { saveFailed = false; candidate = nil }.buttonStyle(.bordered).tint(.white)
                 Button("사진 저장") {
                     if onSave?(data) == true { dismiss() }
                     else { saveFailed = true }
-                }.buttonStyle(.borderedProminent)
+                }.buttonStyle(FALightButtonStyle())
             }
-            if saveFailed { Text("사진을 저장할 수 없습니다.").foregroundStyle(.secondary) }
+            if saveFailed { Text("사진을 저장할 수 없습니다.").foregroundStyle(.white) }
         }
         .padding()
     }
@@ -129,10 +128,15 @@ struct PhotoMissionView: View {
     @ViewBuilder private var cameraContent: some View {
         switch status {
         case .loading:
-            ProgressView("카메라 준비 중")
+            ProgressView("카메라 준비 중").tint(.white).foregroundStyle(.white)
         case .ready:
             ZStack {
                 CameraPreview(session: camera.session).accessibilityLabel("후면 카메라 미리보기")
+                if isCapture {
+                    CornerBrackets().stroke(.white, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                        .aspectRatio(1, contentMode: .fit).padding(36)
+                        .allowsHitTesting(false).accessibilityHidden(true)
+                }
                 if let reference, let image = UIImage(data: reference) {
                     GeometryReader { proxy in
                         Image(uiImage: image).resizable().scaledToFill()
@@ -165,29 +169,27 @@ struct PhotoMissionView: View {
             }
             .background(.black)
         case .denied:
-            ContentUnavailableView {
-                Label("카메라 권한이 필요합니다", systemImage: "camera")
-            } description: {
-                Text("설정에서 Focus Alarm의 카메라 권한을 허용해 주세요.")
-            } actions: {
-                AppSettingsLink()
+            FADarkState(systemImage: "camera", title: "카메라 권한이 필요합니다",
+                        message: "설정에서 Focus Alarm의 카메라 권한을 허용해 주세요.") {
+                AppSettingsLink().tint(.white)
             }
         case .unavailable:
-            ContentUnavailableView("카메라를 사용할 수 없습니다", systemImage: "camera",
-                                   description: Text("후면 카메라가 있는 iPhone에서 확인해 주세요."))
+            FADarkState(systemImage: "camera", title: "카메라를 사용할 수 없습니다",
+                        message: "후면 카메라가 있는 iPhone에서 확인해 주세요.")
         case .failed:
-            ContentUnavailableView("카메라를 시작할 수 없습니다", systemImage: "camera",
-                                   description: Text("사진 화면을 닫은 뒤 다시 열어 주세요."))
+            FADarkState(systemImage: "camera", title: "카메라를 시작할 수 없습니다",
+                        message: "사진 화면을 닫은 뒤 다시 열어 주세요.")
         case .invalidReference:
-            ContentUnavailableView("기준 사진을 비교할 수 없습니다", systemImage: "photo.badge.exclamationmark",
-                                   description: Text("알람 설정에서 장소 사진을 다시 등록해 주세요."))
+            FADarkState(systemImage: "photo.badge.exclamationmark", title: "기준 사진을 비교할 수 없습니다",
+                        message: "알람 설정에서 장소 사진을 다시 등록해 주세요.")
         }
     }
 
     private var scorePanel: some View {
-        let color: Color = holding ? .green : (score >= 30 ? .yellow : .red)
+        let color = holding ? FA.success : (score >= 30 ? FA.warning : FA.error)
         return VStack(spacing: 12) {
-            Text("\(score)%").font(.system(size: 56, weight: .light)).monospacedDigit().foregroundStyle(color)
+            Text("\(score)%").font(.system(size: scoreFontSize, weight: .light))
+                .monospacedDigit().lineLimit(1).minimumScaleFactor(0.5).foregroundStyle(color)
             ProgressView(value: Double(score), total: 100).tint(color).accessibilityLabel("사진 일치도")
             Text(LocalizedStringKey(holding ? "1.5초간 유지하세요…" : "기준 사진과 같은 구도로 맞춰주세요."))
                 .font(.subheadline).foregroundStyle(.white.opacity(0.8))

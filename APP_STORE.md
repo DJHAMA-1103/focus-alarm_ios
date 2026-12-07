@@ -14,7 +14,8 @@
 
 ## 제출 전 설정
 
-- `web-preview/privacy-policy.html`을 공개 HTTPS 주소에 게시합니다. 같은 주소를 App Store Connect의 개인정보처리방침 URL과 Codemagic `FOCUS_ALARM_PRIVACY_POLICY_URL`에 넣습니다. 지원 URL과 연락처, 연령 등급, 앱 화면 캡처도 등록합니다.
+- `site/`의 홈페이지, 지원 페이지, 개인정보처리방침을 공개 HTTPS 사이트에 게시합니다. 홈페이지 주소를 App Store Connect 마케팅 URL과 Codemagic `FOCUS_ALARM_MARKETING_URL`에, 개인정보처리방침 주소를 App Store Connect 개인정보처리방침 URL과 `FOCUS_ALARM_PRIVACY_POLICY_URL`에 설정합니다. 지원 URL, 연락처, 연령 등급, 앱 화면 캡처도 등록합니다.
+- `site/app-ads.txt`는 기존 Android 앱과 같은 AdMob 게시자 계정을 쓴다는 전제로 준비했습니다. AdMob 콘솔에서 iOS 앱의 게시자 ID를 확인하고, 다르면 콘솔이 제공한 줄로 교체합니다. 마케팅 URL 도메인 루트에 `/app-ads.txt`로 게시합니다. 출시용 아카이브가 공개 파일의 게시자와 운영용 iOS 앱 ID가 일치하는지 검사합니다. App Store 공개 후 AdMob에서 해당 App Store 항목을 연결하고 앱 소유권 확인 및 심사 상태를 확인합니다.
 - AdMob에 iOS 앱과 배너 단위를 만들고 UMP 동의 메시지를 구성합니다. 기본값은 비맞춤 광고입니다. 맞춤 광고를 선택한 경우에만 빌드 변수 `FOCUS_ALARM_AD_TRACKING=YES`를 사용합니다. 앱이 ATT를 직접 요청하므로 이 구성에서는 UMP의 별도 IDFA 설명 메시지를 중복으로 활성화하지 않습니다.
 - App Store Connect의 개인정보 라벨은 앱과 SDK를 합쳐 신고합니다. 최종 Xcode 아카이브의 개인정보 보고서를 Google 데이터 공개 안내와 대조해 기기 ID, 광고 데이터, 제품 상호작용, 대략적 위치와 진단 데이터가 실제로 사용되는지 확인합니다. 비맞춤 광고 구성에서도 SDK 데이터 수집이 발생할 수 있습니다. 앱 자체 매니페스트와 광고 SDK 매니페스트는 각 번들에 들어갑니다.
 - `ITSAppUsesNonExemptEncryption`은 현재 앱 코드에 별도 암호화 기능이 없고 OS 및 SDK의 통상적인 통신을 사용한다는 전제로 `NO`를 설정했습니다. 제출 전 최종 링크된 SDK와 배포 지역의 수출 규정 답변을 확인합니다.

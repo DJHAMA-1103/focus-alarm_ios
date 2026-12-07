@@ -35,7 +35,7 @@ iOS 26.0 이상에서 동작하도록 설계한 SwiftUI 앱입니다. 알람 추
 - Codemagic에서 저비용 검증을 시작할 때 개인 계정의 Mac mini M2 무료 잔여 시간을 확인합니다. VNC로 Xcode를 열어 `FocusAlarm` 스킴으로 시뮬레이터에서 **Run**을 선택하면 스킴에 연결된 `FocusAlarm.storekit`의 로컬 테스트 상품을 사용할 수 있습니다. 이 테스트 가격으로 실제 결제가 발생하지 않습니다. 결제 성공과 취소, 알람 4개 이상, 요일별 사진, 구매 복원을 확인합니다. 단순 `simctl launch`로는 로컬 구매 환경을 확인하지 않습니다.
 - Debug에서는 Google 테스트 배너를 사용합니다. 무료 사용자의 알람 목록 하단에 표시하며, 광고 준비나 동의가 끝나지 않으면 배너 영역은 비워 둡니다. 프리미엄 또는 알람·카메라 화면에는 광고를 표시하지 않습니다. Chrome 미리보기의 테스트 배너는 화면 배치 확인용입니다.
 - App Store용 빌드는 Apple Distribution 인증서와 App Store 프로비저닝 프로필을 연결한 후 `ios-app-store-archive`에서 생성합니다. Codemagic 변수 그룹 `focus_alarm_release`에 iOS용 `ADMOB_APP_ID`, `ADMOB_BANNER_ID`, 공개 HTTPS `FOCUS_ALARM_PRIVACY_POLICY_URL`을 설정합니다. 기본값은 비맞춤 광고입니다. 아카이브 워크플로는 서명된 IPA를 내보냅니다. App Store Connect에는 이 워크플로의 IPA만 올립니다. 다른 워크플로는 테스트 광고 ID를 사용합니다. AdMob의 배너 광고 단위는 자동 새로고침(예: 60초)을 켜 둡니다. 앱은 첫 광고를 받지 못한 경우에만 다시 요청합니다.
-- 앱 설명과 심사 메모 초안, 개인정보 공개와 첫 인앱 구매 제출 절차는 [App Store 심사 준비](APP_STORE.md)를 참고하세요.
+- `focus_alarm_release`의 `FOCUS_ALARM_MARKETING_URL`에는 App Store와 같은 개발자 사이트 주소를 설정합니다. 사이트 루트의 `app-ads.txt`에 운영용 AdMob 게시자 항목이 있는지 아카이브 전에 검사합니다. 앱 설명과 심사 메모, 개인정보 공개와 첫 인앱 구매 제출 절차는 [App Store 심사 준비](APP_STORE.md)를 참고하세요.
 
 [Apple 로컬 StoreKit 테스트](https://developer.apple.com/documentation/xcode/setting-up-storekit-testing-in-xcode) · [Google iOS 광고 설정](https://developers.google.com/admob/ios/quick-start) · [Google UMP](https://developers.google.com/admob/ios/privacy)
 

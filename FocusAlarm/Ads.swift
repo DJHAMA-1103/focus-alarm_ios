@@ -144,7 +144,10 @@ private struct BannerSlot: View {
     var body: some View {
         BannerAdView(size: size, unitID: unitID, allowsPersonalization: allowsPersonalization,
                      canRequest: canRequest, loaded: $loaded)
-            .frame(width: size.size.width, height: loaded ? size.size.height : 0)
+            // The ad view always keeps its real size: the SDK rejects a request from a zero-height view.
+            // The outer frame collapses the slot until an ad arrives.
+            .frame(width: size.size.width, height: size.size.height)
+            .frame(height: loaded ? size.size.height : 0, alignment: .top)
             .clipped()
             .padding(.top, loaded ? 16 : 0)
             .accessibilityHidden(!loaded)

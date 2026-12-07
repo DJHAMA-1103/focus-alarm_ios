@@ -122,7 +122,7 @@ private struct AlarmHomeView: View {
         #if DEBUG
         .task {
             let arguments = ProcessInfo.processInfo.arguments
-            switch ScreenshotDemo.scene {
+            switch ScreenshotDemo.scene ?? "" {
             case "mission":
                 if let first = store.alarms.first { router.open(alarmID: first.id) }
             case "capture":

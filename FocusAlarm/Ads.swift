@@ -91,6 +91,9 @@ final class Ads {
         guard !Task.isCancelled else { return }
         MobileAds.shared.requestConfiguration.setPublisherFirstPartyIDEnabled(false)
         _ = await MobileAds.shared.start()
+        #if DEBUG
+        print("FocusAlarmAds SDK started, unit \(unitID)")
+        #endif
         started = true
         updateConsent()
     }
@@ -196,11 +199,17 @@ private struct BannerAdView: UIViewRepresentable {
 
         func loadFirstAd(in banner: BannerView) {
             guard !hasRequested, let request, canRequest() else { return }
+            #if DEBUG
+            print("FocusAlarmAds banner request \(banner.adUnitID ?? "")")
+            #endif
             hasRequested = true
             banner.load(request)
         }
 
         func bannerViewDidReceiveAd(_ bannerView: BannerView) {
+            #if DEBUG
+            print("FocusAlarmAds banner loaded")
+            #endif
             hasLoaded = true
             cancelRetry()
             retryDelay = .seconds(30)
@@ -208,6 +217,9 @@ private struct BannerAdView: UIViewRepresentable {
         }
 
         func bannerView(_ bannerView: BannerView, didFailToReceiveAdWithError error: Error) {
+            #if DEBUG
+            print("FocusAlarmAds banner failed: \(error.localizedDescription)")
+            #endif
             guard !hasLoaded else { return }
             cancelRetry()
             let delay = retryDelay

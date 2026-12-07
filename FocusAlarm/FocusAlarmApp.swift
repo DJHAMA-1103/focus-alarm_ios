@@ -47,6 +47,7 @@ private struct AlarmHomeView: View {
             .overlay {
                 if store.alarms.isEmpty {
                     Text("알람이 없습니다").font(.system(size: 16)).foregroundStyle(FA.onSurfaceVariant)
+                        .fixedSize()
                 }
             }
             VStack(spacing: 0) {

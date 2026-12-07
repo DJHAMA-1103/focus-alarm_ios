@@ -20,6 +20,9 @@ final class Ads {
     }
 
     func updateEligibility(_ eligible: Bool) {
+        #if DEBUG
+        NSLog("FocusAlarmAds eligible=%@ unit=%@", eligible ? "yes" : "no", unitID)
+        #endif
         isEligible = eligible
         if eligible {
             updateConsent()
@@ -92,7 +95,7 @@ final class Ads {
         MobileAds.shared.requestConfiguration.setPublisherFirstPartyIDEnabled(false)
         _ = await MobileAds.shared.start()
         #if DEBUG
-        print("FocusAlarmAds SDK started, unit \(unitID)")
+        NSLog("FocusAlarmAds SDK started, unit %@", unitID)
         #endif
         started = true
         updateConsent()
@@ -107,6 +110,9 @@ final class Ads {
         allowsPersonalization = trackingEnabled && ATTrackingManager.trackingAuthorizationStatus == .authorized
         privacyOptionsRequired = ConsentInformation.shared.privacyOptionsRequirementStatus == .required
         canDisplayBanner = started && consentAllowsAds
+        #if DEBUG
+        NSLog("FocusAlarmAds started=%@ consent=%@", started ? "yes" : "no", consentAllowsAds ? "yes" : "no")
+        #endif
     }
 }
 
@@ -200,7 +206,7 @@ private struct BannerAdView: UIViewRepresentable {
         func loadFirstAd(in banner: BannerView) {
             guard !hasRequested, let request, canRequest() else { return }
             #if DEBUG
-            print("FocusAlarmAds banner request \(banner.adUnitID ?? "")")
+            NSLog("FocusAlarmAds banner request %@", banner.adUnitID ?? "")
             #endif
             hasRequested = true
             banner.load(request)
@@ -208,7 +214,7 @@ private struct BannerAdView: UIViewRepresentable {
 
         func bannerViewDidReceiveAd(_ bannerView: BannerView) {
             #if DEBUG
-            print("FocusAlarmAds banner loaded")
+            NSLog("FocusAlarmAds banner loaded")
             #endif
             hasLoaded = true
             cancelRetry()
@@ -218,7 +224,7 @@ private struct BannerAdView: UIViewRepresentable {
 
         func bannerView(_ bannerView: BannerView, didFailToReceiveAdWithError error: Error) {
             #if DEBUG
-            print("FocusAlarmAds banner failed: \(error.localizedDescription)")
+            NSLog("FocusAlarmAds banner failed: %@", error.localizedDescription)
             #endif
             guard !hasLoaded else { return }
             cancelRetry()

@@ -44,7 +44,7 @@ workflows:
           # Free home screen with Google's test banner; the Debug-only flag skips the sample consent form.
           xcrun simctl launch --stdout="$PWD/artifacts/ads-stdout.log" --stderr="$PWD/artifacts/ads-stdout.log"             "$simulator_id" "$bundle_id" "${locale_args[@]}" -FocusAlarmSkipConsent
           sleep 25
-          xcrun simctl spawn "$simulator_id" log show --last 1m --style compact             --predicate 'process == "FocusAlarm" AND (subsystem CONTAINS "google" OR eventMessage CONTAINS[c] "ad")'             > artifacts/ads-system.log 2>&1 || true
+          xcrun simctl spawn "$simulator_id" log show --last 1m --style compact             --predicate 'process == "FocusAlarm" AND (eventMessage CONTAINS "FocusAlarmAds" OR eventMessage CONTAINS[c] "google" OR messageType == error)'             > artifacts/ads-system.log 2>&1 || true
           xcrun simctl io "$simulator_id" screenshot artifacts/simulator-home-ads.png
           xcrun simctl terminate "$simulator_id" "$bundle_id"
           # Same launch as premium: the banner must not appear.

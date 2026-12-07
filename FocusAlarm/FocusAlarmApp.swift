@@ -67,7 +67,12 @@ private struct AlarmHomeView: View {
             .padding(.top, 24)
             .padding(.bottom, 16)
             .frame(maxWidth: .infinity)
-            .onGeometryChange(for: CGFloat.self) { floor($0.size.width) } action: { bannerWidth = $0 }
+            .onGeometryChange(for: CGFloat.self) { floor($0.size.width) } action: {
+                bannerWidth = $0
+                #if DEBUG
+                NSLog("FocusAlarmAds banner width=%.0f", Double($0))
+                #endif
+            }
         }
         .background(FA.background.ignoresSafeArea())
         .task { await store.observeAlarms() }

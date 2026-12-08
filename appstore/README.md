@@ -83,6 +83,7 @@ iOS 실제 화면이어야 합니다(안드로이드 홍보 이미지는 사용 
 
 ```bash
 asc screenshots upload --version-localization LOC_ID --path appstore/screenshots/ko --device-type IPHONE_69 --replace --confirm
+asc screenshots upload --version-localization LOC_ID --path appstore/screenshots/ko-6.3 --device-type IPHONE_63 --replace --confirm
 ```
 
 ## 8. 마지막 검사

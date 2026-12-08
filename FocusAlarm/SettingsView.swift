@@ -70,6 +70,10 @@ struct SettingsView: View {
                             divider
                             Link(destination: url) { infoRow { Text("개인정보처리방침"); Spacer(); chevron } }
                         }
+                        if !premium.isPremium, let url = Self.adReportURL {
+                            divider
+                            Link(destination: url) { infoRow { Text("광고 신고"); Spacer(); chevron } }
+                        }
                         if ads.privacyOptionsRequired {
                             divider
                             Button { Task { await ads.presentPrivacyOptions() } } label: {
@@ -99,6 +103,20 @@ struct SettingsView: View {
         .task { if ScreenshotDemo.scene == "capture" { isCapturing = true } }
         #endif
     }
+
+    /// Guideline 2.5.18: users can report an inappropriate ad from inside the app.
+    private static let adReportURL: URL? = {
+        var parts = URLComponents()
+        parts.scheme = "mailto"
+        parts.path = "erun4404@gmail.com"
+        parts.queryItems = [
+            URLQueryItem(name: "subject", value: "Focus Alarm - Ad report"),
+            URLQueryItem(name: "body", value: "Time seen / 본 시간:
+Advertiser or content / 광고주 또는 내용:
+"),
+        ]
+        return parts.url
+    }()
 
     private var divider: some View { Divider().overlay(FA.surfaceVariant).padding(.horizontal, 16) }
     private var chevron: some View {

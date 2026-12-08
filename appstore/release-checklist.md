@@ -11,8 +11,8 @@
 - [ ] App Store Connect API 키 → Codemagic `focus_alarm_release` 그룹에 연결
 - [ ] 인앱 구매 `focus_alarm_premium`: 비소모성, ₩1,900, 3개 언어 이름·설명, 심사용 스크린샷 `screenshots/iap-review.png`
 - [ ] 연령 등급: 모든 항목 "없음" + **광고 있음**
-- [ ] 개인정보 라벨: `privacy-labels.md`와 같은지. 추적은 "아니요"
-- [ ] 가격·배포: iPhone만. Mac·Vision Pro 배포는 프로젝트 설정에서 끔(`SUPPORTS_MAC/XR_DESIGNED_FOR_IPHONE_IPAD = NO`)
+- [ ] 개인정보 라벨: `privacy-labels.md` 표대로 입력(광고 SDK 4개 항목은 "사용자와 연결됨: 예"). 출시 아카이브의 Xcode Privacy Report와 다시 대조
+- [ ] 가격 및 사용 가능 여부: **Apple Silicon Mac**과 **Apple Vision Pro** 배포 체크를 해제. 프로젝트 설정(`SUPPORTS_MAC/XR_DESIGNED_FOR_IPHONE_IPAD = NO`)만 믿지 말고 화면에서 꺼진 것을 확인
 
 ## 3. TestFlight 실제 iPhone 테스트 (반려 1위 방지)
 Codemagic `ios-app-store-archive`로 빌드한 출시용 빌드를 TestFlight로 설치해 확인합니다.
@@ -24,13 +24,14 @@ Codemagic `ios-app-store-archive`로 빌드한 출시용 빌드를 TestFlight로
 - [ ] 시스템 중지 버튼으로도 알람이 꺼짐
 - [ ] 카메라·알람 권한을 거부한 뒤 앱이 죽지 않고 "설정 열기"가 보임
 - [ ] 무료: 알람 4개째 추가 시 프리미엄 화면이 뜸
-- [ ] 무료: 홈 하단에 **실제 광고 배너**가 뜸. 직접 누르지 말 것(무효 클릭)
+- [ ] 무료: 홈 하단에 **Google 테스트 배너**가 뜸(TestFlight 기기를 AdMob 테스트 기기로 등록). 실제 광고는 출시 후 AdMob 검토가 끝나야 나오므로 직접 누르지 말 것(무효 클릭)
+- [ ] 무료: 설정 > 정보 > "광고 신고"를 누르면 메일 작성 화면이 열림. 프리미엄에서는 이 줄이 보이지 않음
 - [ ] Sandbox 계정으로 "구매하기 - ₩1,900" → 구매 완료 → 배너가 사라지고 알람 제한이 풀림
 - [ ] 앱 삭제 후 재설치 → "구매 복원" → 프리미엄 복구
 
 ## 4. 제출
 - [ ] 설명문·키워드·URL: `metadata/` 3개 언어
-- [ ] 스크린샷 6.9인치 6장: `screenshots/ko/`
+- [ ] 스크린샷: 6.9인치 `screenshots/ko/`(1320×2868) 6장 + 6.3인치 `screenshots/ko-6.3/`(1206×2622) 6장
 - [ ] 심사 메모: `review-notes.txt`
 - [ ] **인앱 구매 `focus_alarm_premium`을 1.0 버전에 첨부.** 안 하면 심사 화면에 "상품을 찾을 수 없습니다"가 떠서 반려됩니다.
 - [ ] 수출 규정: 암호화 없음 (Info.plist에 이미 신고됨)

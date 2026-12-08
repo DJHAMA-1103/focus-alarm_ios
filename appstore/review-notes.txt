@@ -11,7 +11,7 @@ Real alarm (optional):
 - The system Stop button on the alarm is always available, so the alarm can be stopped without the mission.
 
 Free and Premium:
-- Free: up to 3 alarms, one shared place photo, and a banner ad at the bottom of the alarm list. Ads never appear while an alarm rings or during the photo mission.
+- Free: up to 3 alarms, one shared place photo, and a banner ad at the bottom of the alarm list. Ads never appear while an alarm rings or during the photo mission. Ads are limited to the G (general audiences) content rating. To report an inappropriate ad, use Settings > Report an Ad, or the AdChoices icon on the banner.
 - Premium is a one-time, non-consumable in-app purchase (focus_alarm_premium). It is in Settings > Premium, with Restore Purchase below the buy button. It removes the alarm limit and ads, and adds per-alarm and weekday photos. Adding a fourth alarm on the free version also opens the Premium screen.
 
 Privacy:

@@ -111,9 +111,7 @@ struct SettingsView: View {
         parts.path = "erun4404@gmail.com"
         parts.queryItems = [
             URLQueryItem(name: "subject", value: "Focus Alarm - Ad report"),
-            URLQueryItem(name: "body", value: "Time seen / 본 시간:
-Advertiser or content / 광고주 또는 내용:
-"),
+            URLQueryItem(name: "body", value: "Time seen / 본 시간:\nAdvertiser or content / 광고주 또는 내용:\n"),
         ]
         return parts.url
     }()
